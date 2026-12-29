@@ -147,6 +147,31 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(center.identifiers, ["dateNotification1"])
     }
     
+    /// 권한 없이 등록하면 iOS는 오류 없이 버린다. 이때 v1 알림을 지우면 나중에 알림을 켜도 울리지 않는다.
+    func testMigrationWaitsForPermission() {
+        let todos = [makeTodo(id: 1, repeatType: "매일"), makeTodo(id: 2, isComplete: true, repeatType: "매일")]
+        center.insert("dateNoti0_1", "dateNoti0_2")
+        center.isAuthorized = false
+        XCTAssertFalse(migrate { todos })
+        XCTAssertEqual(center.identifiers, ["dateNoti0_1", "dateNoti0_2"])
+        
+        center.isAuthorized = true
+        XCTAssertTrue(migrate { todos })
+        XCTAssertEqual(center.identifiers, ["dateNotification1"])
+    }
+    
+    func testMigrationKeepsLegacyNotificationIfNewOneIsSilentlyIgnored() {
+        for count in [2, 64] { // 자리가 있을 때와 꽉 찼을 때
+            setUp()
+            let todos = (1...count).map { makeTodo(id: $0, repeatType: "매일") }
+            todos.forEach { center.insert("dateNoti0_\($0.todoId)") }
+            center.silentlyIgnored = ["dateNotification2"]
+            XCTAssertFalse(migrate { todos })
+            XCTAssertEqual(center.identifiers.count, count)
+            XCTAssertTrue(center.identifiers.contains("dateNoti0_2"))
+        }
+    }
+    
     /// 1.1.x에서 수정하며 반복이 "없음"으로 덮어써진 할 일: 새 알림은 울릴 수 없으므로 아직 울리는 v1 알림을 남긴다.
     func testMigrationKeepsLegacyNotificationIfNewOneWouldNeverRing() {
         center.insert("dateNoti0_1")

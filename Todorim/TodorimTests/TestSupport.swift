@@ -53,6 +53,9 @@ final class FakeNotificationCenter: NotificationCenterProtocol, @unchecked Senda
     private(set) var pending: [String: UNNotificationRequest] = [:]
     private(set) var dropped: [String] = []
     var addError: Error?
+    var isAuthorized = true
+    /// 이 식별자는 iOS가 권한이 없을 때처럼 오류 없이 버린다.
+    var silentlyIgnored: Set<String> = []
     var willAdd: ((UNNotificationRequest) -> Void)?
     
     var identifiers: [String] { return pending.keys.sorted() }
@@ -65,7 +68,7 @@ final class FakeNotificationCenter: NotificationCenterProtocol, @unchecked Senda
     
     func add(_ request: UNNotificationRequest, withCompletionHandler completionHandler: (@Sendable (Error?) -> Void)?) {
         willAdd?(request)
-        if addError == nil {
+        if addError == nil, isAuthorized, !silentlyIgnored.contains(request.identifier) {
             if pending[request.identifier] == nil, pending.count >= 64, let victim = identifiers.first {
                 pending[victim] = nil
                 dropped.append(victim)
@@ -84,6 +87,10 @@ final class FakeNotificationCenter: NotificationCenterProtocol, @unchecked Senda
     }
     
     func removeDeliveredNotifications(withIdentifiers identifiers: [String]) { }
+    
+    func getIsAuthorized(completionHandler: @escaping @Sendable (Bool) -> Void) {
+        completionHandler(isAuthorized)
+    }
     
     func dateTrigger(_ identifier: String) -> UNCalendarNotificationTrigger? {
         return pending[identifier]?.trigger as? UNCalendarNotificationTrigger

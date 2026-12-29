@@ -167,6 +167,19 @@ final class ServiceTests: XCTestCase {
         XCTAssertFalse(center.identifiers.contains("dateNotification1"), "한 번만 옮긴다.")
     }
     
+    func testV1NotificationsMoveOnceNotificationsAreAllowed() {
+        UserDefaultStorage.set("Y", forKey: .isInitYn)
+        center.insert("dateNoti0_1", "locNoti2_5")
+        center.isAuthorized = false
+        initialize()
+        XCTAssertEqual(center.identifiers, ["dateNoti0_1", "locNoti2_5"])
+        XCTAssertNil(UserDefaultStorage.getObject(forKey: .isLegacyNotiMigrated))
+        
+        center.isAuthorized = true
+        initialize()
+        XCTAssertEqual(center.identifiers, ["dateNotification1", "dateNotification2", "dateNotification3", "locationNotification5", "locationNotification6"])
+    }
+    
     // MARK: - 작성 화면
     private final class FakeAd: NSObject, GADFullScreenPresentingAd {
         weak var fullScreenContentDelegate: GADFullScreenContentDelegate?

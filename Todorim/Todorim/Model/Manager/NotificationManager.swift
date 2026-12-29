@@ -15,9 +15,17 @@ protocol NotificationCenterProtocol: AnyObject {
     func getPendingNotificationRequests(completionHandler: @escaping @Sendable ([UNNotificationRequest]) -> Void)
     func removePendingNotificationRequests(withIdentifiers identifiers: [String])
     func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+    /// 알림을 등록할 수 있는 권한이 있는지
+    func getIsAuthorized(completionHandler: @escaping @Sendable (Bool) -> Void)
 }
 
-extension UNUserNotificationCenter: NotificationCenterProtocol { }
+extension UNUserNotificationCenter: NotificationCenterProtocol {
+    func getIsAuthorized(completionHandler: @escaping @Sendable (Bool) -> Void) {
+        getNotificationSettings { settings in
+            completionHandler([.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus))
+        }
+    }
+}
 
 class NotificationManager {
     static let shared = NotificationManager()
@@ -181,31 +189,41 @@ extension NotificationManager {
     /// - 울려야 하는 알림: 새 알림 등록에 성공한 뒤에만 v1 알림을 지운다. 실패하면 그대로 두고 다음 실행에 다시 한다.
     /// - 울리면 안 되는 알림(완료·삭제했거나 알림을 끈 할 일): 바로 지운다.
     /// - 새 알림이 울릴 수 없는 상태(지난 날짜 등)이면 지금 울리고 있는 v1 알림을 건드리지 않는다.
+    /// - 알림 권한이 없으면 아무것도 바꾸지 않는다. 권한 없이 등록하면 iOS가 오류 없이 버리기 때문이다.
     ///
     /// - Parameter completion: 메인 스레드에서 호출된다. 모두 옮겼으면 true.
     func migrateLegacyNotifications(fetchTodos: @escaping () -> [Todo], completion: @escaping (Bool) -> Void) {
-        center.getPendingNotificationRequests { requests in
-            let legacies = requests.compactMap { LegacyIdentifier($0.identifier) }
-            DispatchQueue.main.async {
-                var unnecessary = Set(legacies.map { $0.rawValue })
-                var replacements: [Replacement] = []
-                
-                for todo in fetchTodos() where !todo.isComplete {
-                    for kind in [LegacyIdentifier.Kind.date, .location] where self.isOn(kind, todo: todo) {
-                        let identifiers = legacies.filter { $0.todoId == todo.todoId && $0.kind == kind }.map { $0.rawValue }
-                        unnecessary.subtract(identifiers)
-                        if !identifiers.isEmpty || self.hasV1Value(kind, todo: todo) {
-                            replacements.append(Replacement(todoId: todo.todoId, kind: kind, legacyIdentifiers: identifiers))
-                        }
-                    }
+        center.getIsAuthorized { [center] isAuthorized in
+            guard isAuthorized else {
+                DispatchQueue.main.async { completion(false) }
+                return
+            }
+            center.getPendingNotificationRequests { requests in
+                DispatchQueue.main.async {
+                    self.migrate(requests.compactMap { LegacyIdentifier($0.identifier) }, fetchTodos: fetchTodos, completion: completion)
                 }
-                
-                if !unnecessary.isEmpty {
-                    self.center.removePendingNotificationRequests(withIdentifiers: Array(unnecessary))
-                }
-                self.replace(replacements[...], fetchTodos: fetchTodos, isSuccess: true, completion: completion)
             }
         }
+    }
+    
+    private func migrate(_ legacies: [LegacyIdentifier], fetchTodos: @escaping () -> [Todo], completion: @escaping (Bool) -> Void) {
+        var unnecessary = Set(legacies.map { $0.rawValue })
+        var replacements: [Replacement] = []
+        
+        for todo in fetchTodos() where !todo.isComplete {
+            for kind in [LegacyIdentifier.Kind.date, .location] where isOn(kind, todo: todo) {
+                let identifiers = legacies.filter { $0.todoId == todo.todoId && $0.kind == kind }.map { $0.rawValue }
+                unnecessary.subtract(identifiers)
+                if !identifiers.isEmpty || hasV1Value(kind, todo: todo) {
+                    replacements.append(Replacement(todoId: todo.todoId, kind: kind, legacyIdentifiers: identifiers))
+                }
+            }
+        }
+        
+        if !unnecessary.isEmpty {
+            center.removePendingNotificationRequests(withIdentifiers: Array(unnecessary))
+        }
+        replace(replacements[...], fetchTodos: fetchTodos, isSuccess: true, completion: completion)
     }
     
     private struct Replacement {
@@ -234,7 +252,7 @@ extension NotificationManager {
     }
     
     /// 그사이 사용자가 할 일을 수정·완료·삭제할 수 있으므로, 등록 직전의 할 일로 요청을 만든다.
-    private func replace(_ replacement: Replacement, pendingRequests: [UNNotificationRequest], fetchTodos: () -> [Todo],
+    private func replace(_ replacement: Replacement, pendingRequests: [UNNotificationRequest], fetchTodos: @escaping () -> [Todo],
                          completion: @escaping (Bool) -> Void) {
         guard let todo = fetchTodos().first(where: { $0.todoId == replacement.todoId }),
               let request = makeReplacementRequest(replacement.kind, todo: todo) else {
@@ -251,12 +269,18 @@ extension NotificationManager {
             center.removePendingNotificationRequests(withIdentifiers: replacement.legacyIdentifiers)
         }
         center.add(request) { [center] error in
-            if error == nil, !replacement.legacyIdentifiers.isEmpty {
-                center.removePendingNotificationRequests(withIdentifiers: replacement.legacyIdentifiers)
-            } else if error != nil, isFull {
-                legacyRequests.forEach { center.add($0, withCompletionHandler: nil) }
+            // 오류가 없어도 등록되지 않을 수 있으므로 실제로 예약됐는지 확인한 뒤에 v1 알림을 지운다.
+            center.getPendingNotificationRequests { requests in
+                DispatchQueue.main.async {
+                    let isAdded = error == nil && requests.contains { $0.identifier == request.identifier }
+                    if isAdded {
+                        center.removePendingNotificationRequests(withIdentifiers: replacement.legacyIdentifiers)
+                    } else if isFull, fetchTodos().contains(where: { $0.todoId == replacement.todoId && !$0.isComplete }) {
+                        legacyRequests.forEach { center.add($0, withCompletionHandler: nil) }
+                    }
+                    completion(isAdded)
+                }
             }
-            DispatchQueue.main.async { completion(error == nil) }
         }
     }
     
