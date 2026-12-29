@@ -7,10 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CEF41E8C3005CF4400DCB814 /* Secrets-Debug.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = CEF41E8A3005CF4400DCB814 /* Secrets-Debug.xcconfig */; };
+		CEF41E8D3005CF4400DCB814 /* Secrets-Release.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = CEF41E8B3005CF4400DCB814 /* Secrets-Release.xcconfig */; };
 		EA1D43C02C7D6C86006B6961 /* AnalyticsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA1D43BF2C7D6C86006B6961 /* AnalyticsManager.swift */; };
 		EA62BD162C771B7400FC92ED /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = EA62BD152C771B7400FC92ED /* GoogleMobileAds */; };
-		EA62BD1F2C771DCD00FC92ED /* Secrets-Debug.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = EA62BD1C2C771DCD00FC92ED /* Secrets-Debug.xcconfig */; };
-		EA62BD202C771DCD00FC92ED /* Secrets-Release.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = EA62BD1D2C771DCD00FC92ED /* Secrets-Release.xcconfig */; };
 		EA62BD222C7734E000FC92ED /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = EA62BD212C7734E000FC92ED /* GoogleService-Info.plist */; };
 		EA6B4FAE2C69AD2F00DC3254 /* RealmSwift in Frameworks */ = {isa = PBXBuildFile; productRef = EA6B4FAD2C69AD2F00DC3254 /* RealmSwift */; };
 		EA6B4FAF2C69ADB900DC3254 /* RealmSwift in Embed Frameworks */ = {isa = PBXBuildFile; productRef = EA6B4FAD2C69AD2F00DC3254 /* RealmSwift */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -146,9 +146,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		CEF41E8A3005CF4400DCB814 /* Secrets-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Secrets-Debug.xcconfig"; sourceTree = "<group>"; };
+		CEF41E8B3005CF4400DCB814 /* Secrets-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Secrets-Release.xcconfig"; sourceTree = "<group>"; };
 		EA1D43BF2C7D6C86006B6961 /* AnalyticsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsManager.swift; sourceTree = "<group>"; };
-		EA62BD1C2C771DCD00FC92ED /* Secrets-Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = "Secrets-Debug.xcconfig"; sourceTree = "<group>"; };
-		EA62BD1D2C771DCD00FC92ED /* Secrets-Release.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = "Secrets-Release.xcconfig"; sourceTree = "<group>"; };
 		EA62BD212C7734E000FC92ED /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		EA6B4FBD2C69B8BA00DC3254 /* IntroViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroViewController.swift; sourceTree = "<group>"; };
 		EA6B4FC32C69B96A00DC3254 /* Intro.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Intro.storyboard; sourceTree = "<group>"; };
@@ -272,8 +272,8 @@
 		EA62BD1E2C771DCD00FC92ED /* Secrets */ = {
 			isa = PBXGroup;
 			children = (
-				EA62BD1C2C771DCD00FC92ED /* Secrets-Debug.xcconfig */,
-				EA62BD1D2C771DCD00FC92ED /* Secrets-Release.xcconfig */,
+				CEF41E8A3005CF4400DCB814 /* Secrets-Debug.xcconfig */,
+				CEF41E8B3005CF4400DCB814 /* Secrets-Release.xcconfig */,
 			);
 			path = Secrets;
 			sourceTree = "<group>";
@@ -752,6 +752,8 @@
 				EA83B6F42C75DD5A00657189 /* RemoteConfigDefaults.plist in Resources */,
 				EA8BB7072C6B27D200779FF9 /* TodoTableViewCell.xib in Resources */,
 				EABB9C6A2C6C34F200775657 /* GroupColorCollectionViewCell.xib in Resources */,
+				CEF41E8C3005CF4400DCB814 /* Secrets-Debug.xcconfig in Resources */,
+				CEF41E8D3005CF4400DCB814 /* Secrets-Release.xcconfig in Resources */,
 				EA83B6E72C75CD8600657189 /* Setting.storyboard in Resources */,
 				EA62BD222C7734E000FC92ED /* GoogleService-Info.plist in Resources */,
 				EA7C5CC72C699BA50099AB7C /* Localizable.strings in Resources */,
@@ -760,9 +762,7 @@
 				EA7C5D3A2C69A7DE0099AB7C /* Group.storyboard in Resources */,
 				EA7C5CC42C699B7C0099AB7C /* Color.xcassets in Resources */,
 				EA8BB6F92C6AEF8600779FF9 /* AddGroupCollectionViewCell.xib in Resources */,
-				EA62BD1F2C771DCD00FC92ED /* Secrets-Debug.xcconfig in Resources */,
 				EA7C5D3D2C69A7DE0099AB7C /* Main.storyboard in Resources */,
-				EA62BD202C771DCD00FC92ED /* Secrets-Release.xcconfig in Resources */,
 				EA7C5D3E2C69A7DE0099AB7C /* Todo.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -842,7 +842,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\nswiftgen config run\n";
+			shellScript = "export PATH=\"$PATH:/opt/homebrew/bin\"\nif which swiftgen > /dev/null; then\n  swiftgen config run\nelse\n  echo \"warning: SwiftGen not installed, download from https://github.com/SwiftGen/SwiftGen\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -976,7 +976,7 @@
 /* Begin XCBuildConfiguration section */
 		EAC682C22C690C050010ECCC /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = EA62BD1C2C771DCD00FC92ED /* Secrets-Debug.xcconfig */;
+			baseConfigurationReference = CEF41E8A3005CF4400DCB814 /* Secrets-Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -1041,7 +1041,7 @@
 		};
 		EAC682C32C690C050010ECCC /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = EA62BD1D2C771DCD00FC92ED /* Secrets-Release.xcconfig */;
+			baseConfigurationReference = CEF41E8B3005CF4400DCB814 /* Secrets-Release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -1099,7 +1099,7 @@
 		};
 		EAC682C52C690C050010ECCC /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = EA62BD1C2C771DCD00FC92ED /* Secrets-Debug.xcconfig */;
+			baseConfigurationReference = CEF41E8A3005CF4400DCB814 /* Secrets-Debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1123,7 +1123,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adcapsule.ToDoRim;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1139,7 +1139,7 @@
 		};
 		EAC682C62C690C050010ECCC /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = EA62BD1D2C771DCD00FC92ED /* Secrets-Release.xcconfig */;
+			baseConfigurationReference = CEF41E8B3005CF4400DCB814 /* Secrets-Release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1164,7 +1164,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.3;
+				MARKETING_VERSION = 1.1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adcapsule.ToDoRim;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
