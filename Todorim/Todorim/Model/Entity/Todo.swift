@@ -33,7 +33,7 @@ class Todo: Object {
     @objc private dynamic var repeatType: String = RepeatNotificationType.none.rawValue  // 반복 알림 타입
     var repeatNotiType: RepeatNotificationType {
         get {
-            return RepeatNotificationType(rawValue: repeatType) ?? .none
+            return RepeatNotificationType(storedValue: repeatType)
         }
         set {
             repeatType = newValue.rawValue
@@ -48,11 +48,19 @@ class Todo: Object {
     @objc private dynamic var locationType: String = LocationNotificationType.none.rawValue
     var locationNotiType: LocationNotificationType {
         get {
-            return LocationNotificationType(rawValue: locationType) ?? .none
+            return LocationNotificationType(storedValue: locationType)
         }
         set {
             locationType = newValue.rawValue
         }
+    }
+    
+    /// v1에서 옮겨 온 뒤 한 번도 수정하지 않아 한글 알림 값이 남아 있는지 여부
+    var hasV1RepeatType: Bool {
+        return repeatNotiType != .none && RepeatNotificationType(rawValue: repeatType) == nil
+    }
+    var hasV1LocationType: Bool {
+        return locationNotiType != .none && LocationNotificationType(rawValue: locationType) == nil
     }
     
     @objc dynamic var longitude = 0.0

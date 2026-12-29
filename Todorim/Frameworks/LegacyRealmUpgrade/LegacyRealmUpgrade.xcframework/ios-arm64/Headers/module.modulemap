@@ -1,0 +1,8 @@
+module LegacyRealmUpgrade {
+    header "LegacyRealmUpgrade.h"
+    link "c++"
+    link "z"
+    link "compression"
+    link framework "CoreFoundation"
+    export *
+}

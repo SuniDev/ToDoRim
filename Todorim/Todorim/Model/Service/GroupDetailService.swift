@@ -20,6 +20,10 @@ class GroupDetailService {
         self.notificationManager = notificationManager
     }
     
+    func fetchGroup(id: Int) -> Group? {
+        return groupStorage.getGroup(id: id)
+    }
+    
     func fetchTodos(for group: Group) -> [Todo] {
         return todoStorage.getTodos(groupId: group.groupId)
     }

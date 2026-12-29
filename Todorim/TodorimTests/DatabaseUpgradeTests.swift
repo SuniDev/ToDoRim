@@ -1,0 +1,187 @@
+//
+//  DatabaseUpgradeTests.swift
+//  TodorimTests
+//
+
+import XCTest
+import RealmSwift
+@testable import Todorim
+
+/// 기존 사용자가 업데이트했을 때 그룹과 할 일이 하나도 빠지거나 바뀌지 않는지 확인한다.
+final class DatabaseUpgradeTests: XCTestCase {
+    
+    // MARK: - 기대값 (Fixtures/make_v1_fixtures.m 과 같은 내용)
+    private struct ExpectedTodo {
+        let id: Int
+        let group: Int
+        let title: String
+        var isComplete = false
+        var isDateNoti = false
+        var repeatType = RepeatNotificationType.none
+        var week = 1
+        var day = 1
+        var isLocationNoti = false
+        var locationType = LocationNotificationType.entry
+    }
+    
+    private let expectedTodos = [
+        ExpectedTodo(id: 1, group: 0, title: "매일 물 마시기", isDateNoti: true, repeatType: .daily),
+        ExpectedTodo(id: 2, group: 0, title: "매주 분리수거", isDateNoti: true, repeatType: .weekly, week: 4),
+        ExpectedTodo(id: 3, group: 0, title: "매월 월세", isDateNoti: true, repeatType: .monthly, day: 25),
+        ExpectedTodo(id: 4, group: 0, title: "한 번 병원", isDateNoti: true),
+        ExpectedTodo(id: 5, group: 2, title: "도착하면 우유", isLocationNoti: true),
+        ExpectedTodo(id: 6, group: 2, title: "출발하면 전화", isLocationNoti: true, locationType: .exit),
+        ExpectedTodo(id: 7, group: 2, title: "완료한 매일", isComplete: true, isDateNoti: true, repeatType: .daily),
+        ExpectedTodo(id: 9, group: 5, title: "알림 없음 🎉")
+    ]
+    
+    private func date(year: Int?, month: Int?, day: Int?) -> Date? {
+        return Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day, hour: 9, minute: 30))
+    }
+    
+    private func assertV1Data(_ manager: RealmManager, groupOrders: [Int: Int], todoOrder: (Int) -> Int,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let groups = GroupStorage(realmManager: manager).getGroups()
+        XCTAssertEqual(groups.map { $0.groupId }, groupOrders.sorted { $0.value < $1.value }.map { $0.key }, file: file, line: line)
+        let expectedGroups: [Int: (title: String, color: Int)] = [0: ("기본그룹", 0), 2: ("집 💫", 3), 5: ("회사", 9), 6: ("빈 그룹", 1)]
+        for group in groups {
+            XCTAssertEqual(group.title, expectedGroups[group.groupId]?.title, file: file, line: line)
+            XCTAssertEqual(group.appColorIndex, expectedGroups[group.groupId]?.color, file: file, line: line)
+            XCTAssertEqual(group.order, groupOrders[group.groupId], file: file, line: line)
+            XCTAssertEqual(group["startColorHax"] as? String, GroupColor.getStart(index: group.appColorIndex).toHexString(), file: file, line: line)
+            XCTAssertEqual(group["endColorHax"] as? String, GroupColor.getEnd(index: group.appColorIndex).toHexString(), file: file, line: line)
+        }
+        
+        let todos = TodoStorage(realmManager: manager).getTodos()
+        XCTAssertEqual(todos.map { $0.todoId }.sorted(), expectedTodos.map { $0.id }, file: file, line: line)
+        for expected in expectedTodos {
+            guard let todo = todos.first(where: { $0.todoId == expected.id }) else { continue }
+            let name = expected.title
+            XCTAssertEqual(todo.title, expected.title, file: file, line: line)
+            XCTAssertEqual(todo.groupId, expected.group, name, file: file, line: line)
+            XCTAssertEqual(todo.order, todoOrder(expected.id), name, file: file, line: line)
+            XCTAssertEqual(todo.isComplete, expected.isComplete, name, file: file, line: line)
+            XCTAssertEqual(todo.isDateNoti, expected.isDateNoti, name, file: file, line: line)
+            XCTAssertEqual(todo.repeatNotiType, expected.repeatType, name, file: file, line: line)
+            XCTAssertEqual(todo.weekType.rawValue, expected.week, name, file: file, line: line)
+            XCTAssertEqual(todo.day, expected.day, name, file: file, line: line)
+            // v1은 반복 알림의 날짜에 시각만 저장했다.
+            let expectedDate = expected.repeatType == .none ? date(year: 2020, month: 3, day: 15) : date(year: nil, month: nil, day: nil)
+            XCTAssertEqual(todo.date, expectedDate, name, file: file, line: line)
+            XCTAssertEqual(todo.isLocationNoti, expected.isLocationNoti, name, file: file, line: line)
+            XCTAssertEqual(todo.locationNotiType, expected.locationType, name, file: file, line: line)
+            XCTAssertEqual(todo.locationName, expected.isLocationNoti ? "서울역" : "", name, file: file, line: line)
+            XCTAssertEqual(todo.latitude, expected.isLocationNoti ? 37.5547 : 0, name, file: file, line: line)
+            XCTAssertEqual(todo.longitude, expected.isLocationNoti ? 126.9707 : 0, name, file: file, line: line)
+            XCTAssertEqual(todo.radius, expected.isLocationNoti ? 250 : 100, name, file: file, line: line)
+        }
+    }
+    
+    // MARK: - 업데이트 경로
+    func testV100UserKeepsEverything() throws {
+        let database = try TestDatabase(.v100)
+        XCTAssertEqual(RealmFilePreparation.fileFormat(of: database.fileURL), 9)
+        assertV1Data(try database.open(), groupOrders: [0: 0, 2: 2, 5: 5, 6: 6], todoOrder: { $0 })
+    }
+    
+    func testV101UserKeepsEverything() throws {
+        let database = try TestDatabase(.v101)
+        XCTAssertEqual(RealmFilePreparation.fileFormat(of: database.fileURL), 9)
+        assertV1Data(try database.open(), groupOrders: [0: 3, 2: 2, 5: 1, 6: 0], todoOrder: { 100 - $0 })
+    }
+    
+    func testLiveUserFromV101KeepsEverything() throws {
+        let database = try TestDatabase(.live113FromV101)
+        assertV1Data(try database.open(), groupOrders: [0: 3, 2: 2, 5: 1, 6: 0], todoOrder: { 100 - $0 })
+        XCTAssertEqual(database.backupNames, ["before-9.9.9.realm"])
+    }
+    
+    func testLiveFreshUserKeepsEverything() throws {
+        let manager = try TestDatabase(.live113Fresh).open()
+        let groups = GroupStorage(realmManager: manager).getGroups()
+        let todos = TodoStorage(realmManager: manager).getTodos()
+        XCTAssertEqual(groups.map { $0.title }, [L10n.Group.Init.title])
+        XCTAssertEqual(groups.map { $0.appColorIndex }, [1])
+        XCTAssertEqual(todos.map { $0.title }, [L10n.Todo.Init.title])
+    }
+    
+    func testNewInstallOpensEmptyDatabase() throws {
+        let database = try TestDatabase()
+        let manager = try database.open()
+        XCTAssertTrue(GroupStorage(realmManager: manager).getGroups().isEmpty)
+        XCTAssertEqual(database.backupNames, [])
+    }
+    
+    func testOpeningAgainChangesNothing() throws {
+        let database = try TestDatabase(.v100)
+        for _ in 0..<3 {
+            try autoreleasepool {
+                assertV1Data(try database.open(), groupOrders: [0: 0, 2: 2, 5: 5, 6: 6], todoOrder: { $0 })
+            }
+        }
+    }
+    
+    // MARK: - 원본 보호
+    func testOriginalV1FileIsKept() throws {
+        let database = try TestDatabase(.v101)
+        let original = try Data(contentsOf: Fixture.v101.url)
+        _ = try database.open()
+        XCTAssertEqual(database.backupNames, ["before-9.9.9.realm", "original-format9.realm"])
+        for name in database.backupNames {
+            XCTAssertEqual(try Data(contentsOf: database.backupDirectory.appendingPathComponent(name)), original, name)
+        }
+    }
+    
+    func testDamagedV1FileThrowsAndStaysUntouched() throws {
+        let database = try TestDatabase(.v101)
+        var damaged = try Data(contentsOf: database.fileURL)
+        damaged.removeSubrange(4096...)
+        try damaged.write(to: database.fileURL)
+        
+        XCTAssertThrowsError(try database.open())
+        XCTAssertEqual(try Data(contentsOf: database.fileURL), damaged)
+        XCTAssertFalse(database.backupNames.contains { $0.hasPrefix("upgrading-") || $0.hasPrefix("copying-") })
+    }
+    
+    func testFileThatIsNotRealmThrowsAndStaysUntouched() throws {
+        let database = try TestDatabase()
+        let data = Data(repeating: 7, count: 5000)
+        try data.write(to: database.fileURL)
+        XCTAssertThrowsError(try database.open())
+        XCTAssertEqual(try Data(contentsOf: database.fileURL), data)
+    }
+    
+    func testCanOpenAfterFailure() throws {
+        let database = try TestDatabase()
+        try Data(repeating: 7, count: 5000).write(to: database.fileURL)
+        XCTAssertThrowsError(try database.open())
+        
+        try FileManager.default.removeItem(at: database.fileURL)
+        try FileManager.default.copyItem(at: Fixture.v101.url, to: database.fileURL)
+        assertV1Data(try database.open(), groupOrders: [0: 3, 2: 2, 5: 1, 6: 0], todoOrder: { 100 - $0 })
+    }
+    
+    // MARK: - 버전별 복사본
+    func testBackupIsMadeOncePerVersionAndOldOnesArePruned() throws {
+        let database = try TestDatabase(.v101)
+        let expected = [
+            ("1.1.8", ["before-1.1.8.realm"]),
+            ("1.1.8", ["before-1.1.8.realm"]),
+            ("1.1.9", ["before-1.1.8.realm", "before-1.1.9.realm"]),
+            ("1.1.10", ["before-1.1.10.realm", "before-1.1.9.realm"]),
+            ("1.2", ["before-1.1.10.realm", "before-1.2.realm"]),
+            ("1.2.1", ["before-1.2.1.realm", "before-1.2.realm"]),
+            ("1.3", ["before-1.2.1.realm", "before-1.3.realm"])
+        ]
+        for (version, names) in expected {
+            try autoreleasepool { _ = try database.open(appVersion: version) }
+            XCTAssertEqual(database.backupNames, names + ["original-format9.realm"], version)
+        }
+    }
+    
+    func testOpensEvenIfBackupIsImpossible() throws {
+        let database = try TestDatabase(.live113FromV101)
+        try Data().write(to: database.backupDirectory) // 폴더를 만들 자리에 파일이 있어 복사할 수 없다.
+        assertV1Data(try database.open(), groupOrders: [0: 3, 2: 2, 5: 1, 6: 0], todoOrder: { 100 - $0 })
+    }
+}

@@ -12,7 +12,7 @@ class GroupStorage {
     
     private let realmManager: RealmManager
     
-    init(realmManager: RealmManager = RealmManager.shared) {
+    init(realmManager: RealmManager) {
         self.realmManager = realmManager
     }
     
@@ -44,8 +44,13 @@ class GroupStorage {
         }
     }
     
-    func add(_ group: Group) {
-        realmManager.add(group)
+    func getGroup(id: Int) -> Group? {
+        return realmManager.fetch(Group.self)?.filter("groupId == %@", id).first
+    }
+    
+    @discardableResult
+    func add(_ group: Group) -> Bool {
+        return realmManager.add(group)
     }
     
     func update(with group: Group, writeGroup: Group, completion: @escaping (_ isSuccess: Bool) -> Void) {

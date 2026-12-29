@@ -9,17 +9,40 @@ import Foundation
 import UserNotifications
 import CoreLocation
 
+/// UNUserNotificationCenter 중 이 앱이 쓰는 기능. 테스트에서 가짜로 바꿔 끼우기 위한 것이다.
+protocol NotificationCenterProtocol: AnyObject {
+    func add(_ request: UNNotificationRequest, withCompletionHandler completionHandler: (@Sendable (Error?) -> Void)?)
+    func getPendingNotificationRequests(completionHandler: @escaping @Sendable ([UNNotificationRequest]) -> Void)
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+    func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+}
+
+extension UNUserNotificationCenter: NotificationCenterProtocol { }
+
 class NotificationManager {
     static let shared = NotificationManager()
-    private let center = UNUserNotificationCenter.current()
-    
-    private func addDate(with todo: Todo) {
-        guard let date = todo.date else { return }
-        
+    private let center: NotificationCenterProtocol
+
+    init(center: NotificationCenterProtocol = UNUserNotificationCenter.current()) {
+        self.center = center
+    }
+
+    // MARK: - 알림 요청 만들기
+    private func dateIdentifier(id: Int) -> String {
+        return "dateNotification\(id)"
+    }
+
+    private func locationIdentifier(id: Int) -> String {
+        return "locationNotification\(id)"
+    }
+
+    private func makeDateRequest(with todo: Todo) -> UNNotificationRequest? {
+        guard let date = todo.date else { return nil }
+
         let content = UNMutableNotificationContent()
         content.title = todo.title
         content.sound = .default
-        
+
         var triggerDate = DateComponents()
         var isRepeat = false
         switch todo.repeatNotiType {
@@ -38,35 +61,22 @@ class NotificationManager {
             triggerDate = DateComponents(day: todo.day, hour: dateComponent.hour, minute: dateComponent.minute)
             isRepeat = true
         }
-        
+
         let trigger = UNCalendarNotificationTrigger(dateMatching: triggerDate,
                                                     repeats: isRepeat)
-        let identifier = "dateNotification\(todo.todoId)"
-        
-        self.center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        self.center.removeDeliveredNotifications(withIdentifiers: [identifier])
-        
-        let request = UNNotificationRequest(identifier: identifier,
-                                            content: content, trigger: trigger)
-        
-        print(request)
-        self.center.add(request, withCompletionHandler: { error in
-            if let error {
-                print("Notification Add ERROR : \(error)")
-            }
-        })
+        return UNNotificationRequest(identifier: dateIdentifier(id: todo.todoId),
+                                     content: content, trigger: trigger)
     }
-    
-    private func addLocation(with todo: Todo) {
-        
+
+    private func makeLocationRequest(with todo: Todo) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = todo.title
         content.sound = .default
-        
+
         let coordinate = CLLocationCoordinate2D(latitude: todo.latitude, longitude: todo.longitude)
-        let identifier = "locationNotification\(todo.todoId)"
+        let identifier = locationIdentifier(id: todo.todoId)
         let region = CLCircularRegion(center: coordinate, radius: todo.radius, identifier: identifier)
-        
+
         switch todo.locationNotiType {
         case .entry:
             region.notifyOnEntry = true
@@ -77,74 +87,198 @@ class NotificationManager {
         case .none:
             break
         }
-        
+
         let trigger = UNLocationNotificationTrigger(region: region, repeats: true)
-        
-        self.center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        self.center.removeDeliveredNotifications(withIdentifiers: [identifier])
-        
-        let request = UNNotificationRequest(identifier: identifier,
-                                            content: content, trigger: trigger)
-        
-        print(request)
-        self.center.add(request, withCompletionHandler: { error in
+        return UNNotificationRequest(identifier: identifier,
+                                     content: content, trigger: trigger)
+    }
+
+    // MARK: - 등록 / 제거
+    private func add(_ request: UNNotificationRequest) {
+        center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [request.identifier])
+
+        center.add(request, withCompletionHandler: { error in
             if let error {
                 print("Notification Add ERROR : \(error)")
             }
         })
     }
-    
+
     func update(with todo: Todo) {
-        oldRemove(groupNo: todo.groupId, taskNo: todo.todoId)
-        
+        // 완료한 할 일은 내용을 수정해도 알림을 다시 켜지 않는다.
+        guard !todo.isComplete else {
+            remove(id: todo.todoId)
+            return
+        }
+
+        removeLegacy(id: todo.todoId)
+
         if todo.isDateNoti {
-            addDate(with: todo)
+            if let request = makeDateRequest(with: todo) {
+                add(request)
+            }
         } else {
-            removeDate(id: todo.todoId)
+            center.removePendingNotificationRequests(withIdentifiers: [dateIdentifier(id: todo.todoId)])
         }
-        
+
         if todo.isLocationNoti {
-            addLocation(with: todo)
+            add(makeLocationRequest(with: todo))
         } else {
-            removeLocation(id: todo.todoId)
+            center.removePendingNotificationRequests(withIdentifiers: [locationIdentifier(id: todo.todoId)])
         }
     }
-    
-    // MARK: - Start - Old Version: 삭제 예정
-    func oldRemove(groupNo: Int, taskNo: Int) {
-        oldRemoveDate(groupNo: groupNo, taskNo: taskNo)
-        oldRemoveLocation(groupNo: groupNo, taskNo: taskNo)
-    }
-    
-    private func oldRemoveDate(groupNo: Int, taskNo: Int) {
-        let identifier = "dateNoti\(groupNo)_\(taskNo)"
-        
-        self.center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        
-    }
-    
-    private func oldRemoveLocation(groupNo: Int, taskNo: Int) {
-        let identifier = "locNoti\(groupNo)_\(taskNo)"
-        
-        self.center.removePendingNotificationRequests(withIdentifiers: [identifier])
-    }
-    // MARK: - End - Old Version: 삭제 예정
-    
+
     func remove(id: Int) {
-        removeDate(id: id)
-        removeLocation(id: id)
-    }
-    
-    private func removeDate(id: Int) {
-        let identifier = "dateNotification\(id)"
-        
-        self.center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        
-    }
-    
-    private func removeLocation(id: Int) {
-        let identifier = "locationNotification\(id)"
-        
-        self.center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removePendingNotificationRequests(withIdentifiers: [dateIdentifier(id: id), locationIdentifier(id: id)])
+        removeLegacy(id: id)
     }
 }
+
+// MARK: - Start - Old Version: 삭제 예정
+extension NotificationManager {
+
+    /// v1이 등록한 알림의 식별자
+    /// - v1.0.0: `dateNoti{할일}` / `locNoti{할일}`
+    /// - v1.0.1: `dateNoti{그룹}_{할일}` / `locNoti{그룹}_{할일}`
+    struct LegacyIdentifier {
+        enum Kind: String {
+            case date = "dateNoti"
+            case location = "locNoti"
+        }
+
+        let rawValue: String
+        let kind: Kind
+        let todoId: Int
+
+        /// 현재 식별자(`dateNotification…`)와 앞부분이 같으므로 전체 모양이 맞을 때만 인정한다.
+        init?(_ identifier: String) {
+            guard identifier.range(of: "^(dateNoti|locNoti)([0-9]+_)?[0-9]+$", options: .regularExpression) != nil,
+                  let kind = [Kind.date, .location].first(where: { identifier.hasPrefix($0.rawValue) }),
+                  let number = identifier.dropFirst(kind.rawValue.count).split(separator: "_").last,
+                  let todoId = Int(number) else { return nil }
+            self.rawValue = identifier
+            self.kind = kind
+            self.todoId = todoId
+        }
+    }
+
+    /// 이 할 일로 v1이 등록한 알림을 지운다. 그룹을 옮긴 할 일도 찾도록 예약된 알림 목록에서 고른다.
+    private func removeLegacy(id: Int) {
+        center.getPendingNotificationRequests { [center] requests in
+            let identifiers = requests
+                .compactMap { LegacyIdentifier($0.identifier) }
+                .filter { $0.todoId == id }
+                .map { $0.rawValue }
+            if !identifiers.isEmpty {
+                center.removePendingNotificationRequests(withIdentifiers: identifiers)
+            }
+        }
+    }
+
+    /// v1에서 넘어온 알림을 현재 방식으로 옮긴다. 앱을 켤 때 메인 스레드에서 호출한다.
+    ///
+    /// - 울려야 하는 알림: 새 알림 등록에 성공한 뒤에만 v1 알림을 지운다. 실패하면 그대로 두고 다음 실행에 다시 한다.
+    /// - 울리면 안 되는 알림(완료·삭제했거나 알림을 끈 할 일): 바로 지운다.
+    /// - 새 알림이 울릴 수 없는 상태(지난 날짜 등)이면 지금 울리고 있는 v1 알림을 건드리지 않는다.
+    ///
+    /// - Parameter completion: 메인 스레드에서 호출된다. 모두 옮겼으면 true.
+    func migrateLegacyNotifications(fetchTodos: @escaping () -> [Todo], completion: @escaping (Bool) -> Void) {
+        center.getPendingNotificationRequests { requests in
+            let legacies = requests.compactMap { LegacyIdentifier($0.identifier) }
+            DispatchQueue.main.async {
+                var unnecessary = Set(legacies.map { $0.rawValue })
+                var replacements: [Replacement] = []
+                
+                for todo in fetchTodos() where !todo.isComplete {
+                    for kind in [LegacyIdentifier.Kind.date, .location] where self.isOn(kind, todo: todo) {
+                        let identifiers = legacies.filter { $0.todoId == todo.todoId && $0.kind == kind }.map { $0.rawValue }
+                        unnecessary.subtract(identifiers)
+                        if !identifiers.isEmpty || self.hasV1Value(kind, todo: todo) {
+                            replacements.append(Replacement(todoId: todo.todoId, kind: kind, legacyIdentifiers: identifiers))
+                        }
+                    }
+                }
+                
+                if !unnecessary.isEmpty {
+                    self.center.removePendingNotificationRequests(withIdentifiers: Array(unnecessary))
+                }
+                self.replace(replacements[...], fetchTodos: fetchTodos, isSuccess: true, completion: completion)
+            }
+        }
+    }
+    
+    private struct Replacement {
+        let todoId: Int
+        let kind: LegacyIdentifier.Kind
+        let legacyIdentifiers: [String]
+    }
+    
+    /// iOS가 앱마다 예약해 두는 알림 수. 넘겨서 등록하면 오류 없이 다른 알림이 사라진다.
+    private static let maximumPendingCount = 64
+    
+    /// 예약할 수 있는 알림 수를 넘지 않도록 하나씩 바꾼다.
+    private func replace(_ replacements: ArraySlice<Replacement>, fetchTodos: @escaping () -> [Todo],
+                         isSuccess: Bool, completion: @escaping (Bool) -> Void) {
+        guard let replacement = replacements.first else {
+            completion(isSuccess)
+            return
+        }
+        center.getPendingNotificationRequests { requests in
+            DispatchQueue.main.async {
+                self.replace(replacement, pendingRequests: requests, fetchTodos: fetchTodos) { isReplaced in
+                    self.replace(replacements.dropFirst(), fetchTodos: fetchTodos, isSuccess: isSuccess && isReplaced, completion: completion)
+                }
+            }
+        }
+    }
+    
+    /// 그사이 사용자가 할 일을 수정·완료·삭제할 수 있으므로, 등록 직전의 할 일로 요청을 만든다.
+    private func replace(_ replacement: Replacement, pendingRequests: [UNNotificationRequest], fetchTodos: () -> [Todo],
+                         completion: @escaping (Bool) -> Void) {
+        guard let todo = fetchTodos().first(where: { $0.todoId == replacement.todoId }),
+              let request = makeReplacementRequest(replacement.kind, todo: todo) else {
+            completion(true)
+            return
+        }
+        let legacyRequests = pendingRequests.filter { replacement.legacyIdentifiers.contains($0.identifier) }
+        let isFull = pendingRequests.filter { $0.identifier != request.identifier }.count >= Self.maximumPendingCount
+        if isFull {
+            guard !legacyRequests.isEmpty else {
+                completion(false) // 다른 알림을 밀어내지 않는다. 자리가 나면 다음 실행에 등록한다.
+                return
+            }
+            center.removePendingNotificationRequests(withIdentifiers: replacement.legacyIdentifiers)
+        }
+        center.add(request) { [center] error in
+            if error == nil, !replacement.legacyIdentifiers.isEmpty {
+                center.removePendingNotificationRequests(withIdentifiers: replacement.legacyIdentifiers)
+            } else if error != nil, isFull {
+                legacyRequests.forEach { center.add($0, withCompletionHandler: nil) }
+            }
+            DispatchQueue.main.async { completion(error == nil) }
+        }
+    }
+    
+    /// 실제로 울릴 수 있는 알림일 때만 돌려준다.
+    private func makeReplacementRequest(_ kind: LegacyIdentifier.Kind, todo: Todo) -> UNNotificationRequest? {
+        guard !todo.isComplete, isOn(kind, todo: todo) else { return nil }
+        switch kind {
+        case .date:
+            guard let request = makeDateRequest(with: todo),
+                  (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() != nil else { return nil }
+            return request
+        case .location:
+            return todo.locationNotiType == .none ? nil : makeLocationRequest(with: todo)
+        }
+    }
+    
+    private func isOn(_ kind: LegacyIdentifier.Kind, todo: Todo) -> Bool {
+        return kind == .date ? todo.isDateNoti : todo.isLocationNoti
+    }
+    
+    private func hasV1Value(_ kind: LegacyIdentifier.Kind, todo: Todo) -> Bool {
+        return kind == .date ? todo.hasV1RepeatType : todo.hasV1LocationType
+    }
+}
+// MARK: - End - Old Version: 삭제 예정

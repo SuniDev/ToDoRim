@@ -34,8 +34,7 @@ class WriteGroupService {
     }
     
     func addGroup(_ group: Group, completion: (Bool) -> Void) {
-        groupStorage.add(group)
-        completion(true)  // 성공했음을 알림
+        completion(groupStorage.add(group))
     }
     
     func updateGroup(_ group: Group, with newGroupData: Group, completion: @escaping (Bool) -> Void) {

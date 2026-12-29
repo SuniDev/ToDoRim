@@ -24,6 +24,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // UNUserNotificationCenterDelegate 설정
         UNUserNotificationCenter.current().delegate = self
         
+        // 이전에 끝나지 않은 결제 결과도 받을 수 있도록 앱을 켤 때 등록한다.
+        PurchaseManager.shared.start()
+        
         AnalyticsManager.shared.logEvent(.OPEN_APP)
         return true
     }

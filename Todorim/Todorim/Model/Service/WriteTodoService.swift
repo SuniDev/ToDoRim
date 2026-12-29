@@ -30,6 +30,7 @@ class WriteTodoService {
             writeTodo.todoId = todo.todoId
             writeTodo.order = todo.order
             writeTodo.title = todo.title
+            writeTodo.isComplete = todo.isComplete
             writeTodo.isDateNoti = todo.isDateNoti
             writeTodo.date = todo.date
             writeTodo.weekType = todo.weekType
@@ -65,9 +66,10 @@ class WriteTodoService {
     }
     
     // 새로운 Todo를 저장
-    func addTodo(_ todo: Todo) {
-        todoStorage.add(todo)
+    func addTodo(_ todo: Todo) -> Bool {
+        guard todoStorage.add(todo) else { return false }
         notificationManager.update(with: todo)
+        return true
     }
     
     // 알림 권한 요청 및 처리

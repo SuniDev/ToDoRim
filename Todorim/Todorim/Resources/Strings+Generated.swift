@@ -91,6 +91,12 @@ internal enum L10n {
         /// 복원이 완료되었습니다! 🎉
         internal static let title = L10n.tr("Localizable", "alert.restore.complete.title", fallback: "복원이 완료되었습니다! 🎉")
       }
+      internal enum Empty {
+        /// 구매할 때 사용한 Apple 계정으로 로그인되어 있는지 확인해 주세요.
+        internal static let message = L10n.tr("Localizable", "alert.restore.empty.message", fallback: "구매할 때 사용한 Apple 계정으로 로그인되어 있는지 확인해 주세요.")
+        /// 복원할 구매 내역이 없습니다.
+        internal static let title = L10n.tr("Localizable", "alert.restore.empty.title", fallback: "복원할 구매 내역이 없습니다.")
+      }
     }
     internal enum SearchLocation {
       internal enum RadiusWarning {
@@ -148,6 +154,20 @@ internal enum L10n {
     internal static let complete = L10n.tr("Localizable", "button.complete", fallback: "완료")
     /// 수정
     internal static let edit = L10n.tr("Localizable", "button.edit", fallback: "수정")
+  }
+  internal enum DatabaseError {
+    /// 문의하기
+    internal static let contact = L10n.tr("Localizable", "database_error.contact", fallback: "문의하기")
+    /// 저장된 할 일은 지워지지 않고 기기에 그대로 있습니다.
+    /// 앱을 삭제하면 할 일도 함께 사라지니 삭제하지 마세요.
+    /// 
+    /// 기기의 저장 공간을 확인한 뒤 다시 시도해 주세요.
+    /// 계속 열리지 않으면 문의해 주세요.
+    internal static let message = L10n.tr("Localizable", "database_error.message", fallback: "저장된 할 일은 지워지지 않고 기기에 그대로 있습니다.\n앱을 삭제하면 할 일도 함께 사라지니 삭제하지 마세요.\n\n기기의 저장 공간을 확인한 뒤 다시 시도해 주세요.\n계속 열리지 않으면 문의해 주세요.")
+    /// 다시 시도
+    internal static let retry = L10n.tr("Localizable", "database_error.retry", fallback: "다시 시도")
+    /// 할 일을 불러오지 못했어요
+    internal static let title = L10n.tr("Localizable", "database_error.title", fallback: "할 일을 불러오지 못했어요")
   }
   internal enum Group {
     internal enum Edit {

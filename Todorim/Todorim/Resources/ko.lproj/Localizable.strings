@@ -69,6 +69,14 @@
 "alert.restore.complete.title" = "복원이 완료되었습니다! 🎉";
 "alert.restore.complete.message" = "구매해주셔서 감사합니다. 이제 'ToDoRim'을 광고 없이 즐기실 수 있습니다!";
 
+"alert.restore.empty.title" = "복원할 구매 내역이 없습니다.";
+"alert.restore.empty.message" = "구매할 때 사용한 Apple 계정으로 로그인되어 있는지 확인해 주세요.";
+
+"database_error.title" = "할 일을 불러오지 못했어요";
+"database_error.message" = "저장된 할 일은 지워지지 않고 기기에 그대로 있습니다.\n앱을 삭제하면 할 일도 함께 사라지니 삭제하지 마세요.\n\n기기의 저장 공간을 확인한 뒤 다시 시도해 주세요.\n계속 열리지 않으면 문의해 주세요.";
+"database_error.retry" = "다시 시도";
+"database_error.contact" = "문의하기";
+
 "toast.contact_us.complete" = "메일이 성공적으로 전송되었습니다.\n불편 신고 및 개선 요청을 해주셔서 감사합니다.";
 "toast.contact_us.error" = "메일 전송에 실패했습니다.\n인터넷 연결을 확인하고 다시 시도해 주세요.";
 

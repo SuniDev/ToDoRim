@@ -27,6 +27,8 @@ class WriteGroupViewController: BaseViewController {
     var writeGroup: Group = Group()
     var selectedColorIndex: Int = 0
     var interstitial: GADInterstitialAd?
+    private var isSaved = false     // 저장은 한 번만 한다.
+    private var isFinished = false  // 저장 후 마무리(기록, 화면 닫기)도 한 번만 한다.
     var isNew: Bool {
         return group == nil
     }
@@ -56,10 +58,15 @@ class WriteGroupViewController: BaseViewController {
     }
     
     @IBAction private func tappedCloseButton(_ sender: UIButton) {
-        pop()
+        if isSaved {
+            completeWriteGroup()
+        } else {
+            pop()
+        }
     }
     
     @IBAction private func tappedAddButton(_ sender: UIButton) {
+        guard !isSaved else { return }
         if isValidData() {
             writeGroup.title = textfield?.text ?? ""
             writeGroup.appColorIndex = selectedColorIndex
@@ -67,6 +74,7 @@ class WriteGroupViewController: BaseViewController {
             writeGroupService?.addGroup(writeGroup) { [weak self] isSuccess in
                 guard let self else { return }
                 if isSuccess {
+                    self.isSaved = true
                     self.showInterstitialAd()
                 } else {
                     Alert.showError(self, title: "그룹 추가")
@@ -81,6 +89,7 @@ class WriteGroupViewController: BaseViewController {
     }
     
     @IBAction private func tappedEditButton(_ sender: UIButton) {
+        guard !isSaved else { return }
         if isValidData(), let group {
             writeGroup.title = textfield?.text ?? ""
             writeGroup.appColorIndex = selectedColorIndex
@@ -88,6 +97,7 @@ class WriteGroupViewController: BaseViewController {
             writeGroupService?.updateGroup(group, with: writeGroup) { [weak self] isSuccess in
                 guard let self else { return }
                 if isSuccess {
+                    self.isSaved = true
                     self.showInterstitialAd()
                 } else {
                     Alert.showError(self, title: "그룹 수정")
@@ -269,6 +279,8 @@ class WriteGroupViewController: BaseViewController {
     }
     
     private func completeWriteGroup() {
+        guard !isFinished else { return }
+        isFinished = true
         Utils.increaseShowAdsCount()
         
         if isNew {
@@ -289,6 +301,12 @@ extension WriteGroupViewController: GADFullScreenContentDelegate {
     // 광고가 닫힐 때 호출되는 메서드
     func adDidDismissFullScreenContent(_ gad: GADFullScreenPresentingAd) {
         print("Ad was dismissed.")
+        completeWriteGroup()
+    }
+    
+    // 광고를 띄우지 못했을 때도 저장은 이미 끝났으므로 화면을 닫는다.
+    func ad(_ gad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        print("Ad failed to present: \(error)")
         completeWriteGroup()
     }
 }

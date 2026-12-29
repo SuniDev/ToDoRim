@@ -92,11 +92,12 @@ class GroupDetailViewController: BaseViewController {
     
     private func updateGroupUI() {
         guard let group else { return }
+        // 화면을 갱신하기 전에 그룹이 지워질 수 있으므로 값을 미리 읽어 둔다.
+        let title = group.title
+        let colors = [group.startColor, group.endColor]
         
         performUIUpdatesOnMain {
-            self.titleLabel.text = group.title
-            
-            let colors = [group.startColor, group.endColor]
+            self.titleLabel.text = title
             
             let progressLayer = Utils.getHorizontalLayer(frame: CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: 5.0), colors: colors)
             self.progress.progressImage = progressLayer.createGradientImage()
@@ -284,7 +285,8 @@ extension GroupDetailViewController: WriteGroupViewControllerDelegate {
     func completeWriteGroup(group: Group) { /* Handle group write completion */ }
     
     func completeEditGroup(group: Group) {
-        self.group = group
+        // 전달받은 group은 입력값을 담은 복사본이라 DB와 연결되어 있지 않다. 저장된 그룹을 다시 읽는다.
+        self.group = groupDetailService?.fetchGroup(id: group.groupId) ?? self.group
         titleLabel.text = group.title
         updateGroupUI()
         writeGroupDelegate?.completeEditGroup(group: group)

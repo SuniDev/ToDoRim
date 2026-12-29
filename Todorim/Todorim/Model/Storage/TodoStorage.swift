@@ -11,7 +11,7 @@ class TodoStorage {
     
     private let realmManager: RealmManager
     
-    init(realmManager: RealmManager = RealmManager.shared) {
+    init(realmManager: RealmManager) {
         self.realmManager = realmManager
     }
     
@@ -55,8 +55,9 @@ class TodoStorage {
         }
     }
     
-    func add(_ todo: Todo) {
-        realmManager.add(todo)
+    @discardableResult
+    func add(_ todo: Todo) -> Bool {
+        return realmManager.add(todo)
     }
     
     func update(with todo: Todo, writeTodo: Todo, completion: @escaping (_ isSuccess: Bool) -> Void) {

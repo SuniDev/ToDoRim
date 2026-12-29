@@ -29,6 +29,8 @@ class WriteTodoViewController: BaseViewController {
         return todo == nil
     }
     var interstitial: GADInterstitialAd?
+    private var isSaved = false     // 저장은 한 번만 한다.
+    private var isFinished = false  // 저장 후 마무리(기록, 화면 닫기)도 한 번만 한다.
     
     // MARK: - UI Elements
     var groupPicker: GroupPicker?
@@ -88,7 +90,11 @@ class WriteTodoViewController: BaseViewController {
     }
     
     @IBAction private func tappedCloseButton(_ sender: UIButton) {
-        pop()
+        if isSaved {
+            completeWriteTodo()
+        } else {
+            pop()
+        }
     }
     
     @IBAction private func changedDateNotiSwitch(_ sender: UISwitch) {
@@ -253,11 +259,14 @@ class WriteTodoViewController: BaseViewController {
                 self.dateTabButton.tappedButton(sender: self.dateNotiDailyButton)
             case .weekly:
                 self.dateTabButton.tappedButton(sender: self.dateNotiWeeklyButton)
-                self.weekTextField.text = self.weekPicker?.array[writeTodo.weekType.weekday - 1].title
+                self.weekTextField.text = writeTodo.weekType.title
                 self.weekPicker?.selectedWeek = writeTodo.weekType
             case .monthly:
                 self.dateTabButton.tappedButton(sender: self.dateNotiMonthlyButton)
-                self.dayTextField.text = self.dayPicker?.array[writeTodo.day - 1]
+                // 저장된 날짜가 1~31일이 아니면 비워 두고, 저장할 때 다시 고르게 한다.
+                let dayIndex = writeTodo.day - 1
+                let days = self.dayPicker?.array ?? []
+                self.dayTextField.text = days.indices.contains(dayIndex) ? days[dayIndex] : ""
                 self.dayPicker?.selectedDay = writeTodo.day
             }
             
@@ -382,6 +391,8 @@ class WriteTodoViewController: BaseViewController {
     }
     
     private func completeWriteTodo() {
+        guard !isFinished else { return }
+        isFinished = true
         Utils.increaseShowAdsCount()
         
         if isNew {
@@ -404,6 +415,12 @@ extension WriteTodoViewController: GADFullScreenContentDelegate {
     // 광고가 닫힐 때 호출되는 메서드
     func adDidDismissFullScreenContent(_ gad: GADFullScreenPresentingAd) {
         print("Ad was dismissed.")
+        completeWriteTodo()
+    }
+    
+    // 광고를 띄우지 못했을 때도 저장은 이미 끝났으므로 화면을 닫는다.
+    func ad(_ gad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        print("Ad failed to present: \(error)")
         completeWriteTodo()
     }
 }
@@ -482,19 +499,23 @@ extension WriteTodoViewController {
 // MARK: - Helper 메서드
 extension WriteTodoViewController {
     private func handleCompleteAction() {
+        guard !isSaved else { return }
         if checkValidData() {
             if let todo = self.todo {
                 writeTodoService?.updateTodo(with: todo, updateTodo: writeTodo) { [weak self] isSuccess in
                     guard let self = self else { return }
                     if isSuccess {
+                        self.isSaved = true
                         self.showInterstitialAd()
                     } else {
                         Alert.showError(self, title: "할 일 수정")
                     }
                 }
-            } else {
-                writeTodoService?.addTodo(writeTodo)
+            } else if writeTodoService?.addTodo(writeTodo) == true {
+                isSaved = true
                 showInterstitialAd()
+            } else {
+                Alert.showError(self, title: "할 일 추가")
             }
         }
     }

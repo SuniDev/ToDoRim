@@ -17,6 +17,7 @@ class UserDefaultStorage {
         case showAdsCount
         case requestAppReviewCount
         case writeTodoCount
+        case isLegacyNotiMigrated
     }
     
     /**

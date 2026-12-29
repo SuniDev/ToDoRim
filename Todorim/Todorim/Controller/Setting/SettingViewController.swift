@@ -78,13 +78,12 @@ class SettingViewController: BaseViewController {
         
         updateLoadingView(isLoading: true)
 
-        let payment = SKPayment(product: product)
-        SKPaymentQueue.default().add(self)
-        SKPaymentQueue.default().add(payment)
+        PurchaseManager.shared.purchase(product)
     }
     
     private func restorePurchases() {
-        SKPaymentQueue.default().restoreCompletedTransactions()
+        updateLoadingView(isLoading: true)
+        PurchaseManager.shared.restore()
     }
     
     private func showContractUsMail() {
@@ -122,6 +121,7 @@ class SettingViewController: BaseViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        PurchaseManager.shared.delegate = self
         AnalyticsManager.shared.logEvent(.VIEW_SETTING)
         fetchProducts()
     }
@@ -210,8 +210,8 @@ extension SettingViewController {
     }
 }
 
-// MARK: - SKProductsRequestDelegate, SKPaymentTransactionObserver
-extension SettingViewController: SKProductsRequestDelegate, SKPaymentTransactionObserver {
+// MARK: - SKProductsRequestDelegate
+extension SettingViewController: SKProductsRequestDelegate {
     
     // SKProductsRequestDelegate
     func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
@@ -225,43 +225,46 @@ extension SettingViewController: SKProductsRequestDelegate, SKPaymentTransaction
             updatePurchaseUI(isAdsRemove: true)
         }
     }
+}
 
-    // SKPaymentTransactionObserver
-    func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
+// MARK: - PurchaseManagerDelegate
+extension SettingViewController: PurchaseManagerDelegate {
+    func purchaseDidUpdate() {
         updateLoadingView(isLoading: false)
-        for transaction in transactions {
-            switch transaction.transactionState {
-            case .purchased:
-                // 구매 성공
-                if transaction.payment.productIdentifier == removeAdsProductID {
-                    // 광고 제거 상태 저장
-                    UserDefaultStorage.set(true, forKey: .isAdsRemoved)
-                    Alert.showDone(
-                        self,
-                        title: L10n.Alert.Purchase.Complete.title,
-                        message: L10n.Alert.Purchase.Complete.message)
-                    animateUpdatePurchaseUI()
-                }
-                SKPaymentQueue.default().finishTransaction(transaction)
-            case .failed:
-                // 실패 처리
-                SKPaymentQueue.default().finishTransaction(transaction)
-            case .restored:
-                // 구매 복원
-                if transaction.payment.productIdentifier == removeAdsProductID {
-                    // 구매 복원: 광고 제거 상태 복원
-                    UserDefaultStorage.set(true, forKey: .isAdsRemoved)
-                    Alert.showDone(
-                        self,
-                        title: L10n.Alert.Restore.Complete.title,
-                        message: L10n.Alert.Restore.Complete.message)
-                    animateUpdatePurchaseUI()
-                }
-                SKPaymentQueue.default().finishTransaction(transaction)
-            default:
-                break
-            }
-        }
+    }
+    
+    func purchaseDidComplete() {
+        Alert.showDone(
+            self,
+            title: L10n.Alert.Purchase.Complete.title,
+            message: L10n.Alert.Purchase.Complete.message)
+        animateUpdatePurchaseUI()
+    }
+    
+    func restoreDidComplete() {
+        updateLoadingView(isLoading: false)
+        Alert.showDone(
+            self,
+            title: L10n.Alert.Restore.Complete.title,
+            message: L10n.Alert.Restore.Complete.message)
+        animateUpdatePurchaseUI()
+    }
+    
+    func restoreDidFindNothing() {
+        updateLoadingView(isLoading: false)
+        Alert.showDone(
+            self,
+            title: L10n.Alert.Restore.Empty.title,
+            message: L10n.Alert.Restore.Empty.message)
+    }
+    
+    func restoreDidFail() {
+        updateLoadingView(isLoading: false)
+        Alert.showError(self, title: "구매 복원")
+    }
+    
+    func restoreDidCancel() {
+        updateLoadingView(isLoading: false)
     }
 }
 

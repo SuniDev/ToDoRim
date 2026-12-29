@@ -13,6 +13,20 @@ enum LocationNotificationType: String {
     case entry
     case exit
     
+    /// DB에 저장된 값을 읽는다.
+    /// v1에서 옮겨 온 할 일에는 한글 값("도착할 때")이 그대로 남아 있어 함께 해석한다.
+    init(storedValue: String) {
+        if let type = LocationNotificationType(rawValue: storedValue) {
+            self = type
+            return
+        }
+        switch LocationConfig(rawValue: storedValue) {
+        case .entry: self = .entry
+        case .exit: self = .exit
+        case nil: self = .none
+        }
+    }
+    
     var title: String {
         switch self {
         case .none: return ""
@@ -36,6 +50,21 @@ enum RepeatNotificationType: String {
     case daily
     case weekly
     case monthly
+    
+    /// DB에 저장된 값을 읽는다.
+    /// v1에서 옮겨 온 할 일에는 한글 값("매일")이 그대로 남아 있어 함께 해석한다.
+    init(storedValue: String) {
+        if let type = RepeatNotificationType(rawValue: storedValue) {
+            self = type
+            return
+        }
+        switch RepeatConfig(rawValue: storedValue) {
+        case .daily: self = .daily
+        case .weekly: self = .weekly
+        case .monthly: self = .monthly
+        case .some(.none), nil: self = .none
+        }
+    }
     
     var title: String {
         switch self {

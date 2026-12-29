@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import FirebaseCrashlytics
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
@@ -13,10 +14,29 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = (scene as? UIWindowScene) else { return }
-
+        
+        // UIWindow 초기화 및 설정
+        window = UIWindow(windowScene: windowScene)
+        startApp()
+        window?.makeKeyAndVisible()
+    }
+    
+    private func startApp() {
+        do {
+            window?.rootViewController = makeIntroViewController(realmManager: try RealmManager.open())
+        } catch {
+            // 앱을 종료하지 않고, 파일도 그대로 둔 채 안내한다.
+            Crashlytics.crashlytics().record(error: error)
+            window?.rootViewController = DatabaseErrorViewController { [weak self] in
+                self?.startApp()
+            }
+        }
+    }
+    
+    private func makeIntroViewController(realmManager: RealmManager) -> UIViewController? {
         // GroupStorage와 TodoStorage 생성
-        let groupStorage = GroupStorage()
-        let todoStorage = TodoStorage()
+        let groupStorage = GroupStorage(realmManager: realmManager)
+        let todoStorage = TodoStorage(realmManager: realmManager)
         
         // InitializationService 생성
         let initService = InitializationService(groupStorage: groupStorage, todoStorage: todoStorage)
@@ -24,7 +44,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // IntroViewController를 스토리보드에서 인스턴스화
         let storyboard = UIStoryboard(name: "Intro", bundle: nil)
         guard let introViewController = storyboard.instantiateViewController(withIdentifier: "IntroViewController") as? IntroViewController else {
-            return
+            return nil
         }
 
         // IntroViewController에 InitializationService 주입
@@ -32,12 +52,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         
         let navigation = UINavigationController(rootViewController: introViewController)
         navigation.isNavigationBarHidden = true
-        
-        // UIWindow 초기화 및 설정
-        let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = navigation
-        self.window = window
-        window.makeKeyAndVisible()
+        return navigation
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
