@@ -8,8 +8,8 @@
 import UIKit
 
 protocol GroupCollectionViewCellDelegate: AnyObject {
-    func completeTodo(with todo: Todo?, isComplete: Bool)
-    func tappedGroup(with group: Group)
+    func completeTodo(with todo: TodoItem?, isComplete: Bool)
+    func tappedGroup(with group: TodoGroup)
 }
 
 class GroupCollectionViewCell: UICollectionViewCell {
@@ -22,9 +22,9 @@ class GroupCollectionViewCell: UICollectionViewCell {
     
     // MARK: - Data
     weak var delegate: GroupCollectionViewCellDelegate?
-    var group: Group?
-    var todos: [Todo] = []
-    var decompleteTodos: [Todo] = []
+    var group: TodoGroup?
+    var todos: [TodoItem] = []
+    var decompleteTodos: [TodoItem] = []
     
     override func awakeFromNib() {
         super.awakeFromNib()
@@ -40,7 +40,7 @@ class GroupCollectionViewCell: UICollectionViewCell {
         tableView.dataSource = self
     }
     
-    func configure(with group: Group, todos: [Todo], delegate: GroupCollectionViewCellDelegate) {
+    func configure(with group: TodoGroup, todos: [TodoItem], delegate: GroupCollectionViewCellDelegate) {
         self.group = group
         self.todos = todos
         self.decompleteTodos = todos.filter { !$0.isComplete }
@@ -118,7 +118,7 @@ extension GroupCollectionViewCell: UITableViewDelegate, UITableViewDataSource {
 }
 
 extension GroupCollectionViewCell: HomeTodoTableViewCellDelegate {
-    func completeTodo(with todo: Todo?, isComplete: Bool) {
+    func completeTodo(with todo: TodoItem?, isComplete: Bool) {
         delegate?.completeTodo(with: todo, isComplete: isComplete)
     }
 }

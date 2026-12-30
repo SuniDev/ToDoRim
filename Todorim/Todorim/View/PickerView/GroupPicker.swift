@@ -9,10 +9,10 @@ import UIKit
 
 class GroupPicker: UIPickerView {
     var textField: UITextField?
-    var groups: [Group] = []
-    var selectedGroup: Group?
+    var groups: [TodoGroup] = []
+    var selectedGroup: TodoGroup?
     
-    convenience init(textField: UITextField, groups: [Group], selectedGroup: Group?) {
+    convenience init(textField: UITextField, groups: [TodoGroup], selectedGroup: TodoGroup?) {
         self.init(frame: CGRect.zero)
         self.textField = textField
         self.groups = groups

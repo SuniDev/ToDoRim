@@ -20,25 +20,9 @@ class Todo: Object {
     @objc dynamic var isDateNoti: Bool = false  // 날짜 알림 여부
     @objc dynamic var date: Date? // 날짜
     @objc private dynamic var week: Int = 0             // 1: 일요일 ~ 7: 토요일
-    var weekType: WeekType {
-        get {
-            return WeekType(rawValue: week) ?? .none
-        }
-        set {
-            week = newValue.rawValue
-        }
-    }
     @objc dynamic var day: Int = 0              // 1 ~ 31일
     
     @objc private dynamic var repeatType: String = RepeatNotificationType.none.rawValue  // 반복 알림 타입
-    var repeatNotiType: RepeatNotificationType {
-        get {
-            return RepeatNotificationType(storedValue: repeatType)
-        }
-        set {
-            repeatType = newValue.rawValue
-        }
-    }
     
     // MARK: 위치 알림
     @objc dynamic var isLocationNoti: Bool = false  // 위치 알림 여부
@@ -46,14 +30,6 @@ class Todo: Object {
     
     // 위치 알림 타입
     @objc private dynamic var locationType: String = LocationNotificationType.none.rawValue
-    var locationNotiType: LocationNotificationType {
-        get {
-            return LocationNotificationType(storedValue: locationType)
-        }
-        set {
-            locationType = newValue.rawValue
-        }
-    }
     
     @objc dynamic var longitude = 0.0
     @objc dynamic var latitude = 0.0

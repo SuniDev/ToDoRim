@@ -4,6 +4,7 @@
 //
 
 import XCTest
+import CoreLocation
 import GoogleMobileAds
 @testable import Todorim
 
@@ -40,13 +41,8 @@ final class ServiceTests: XCTestCase {
         return try XCTUnwrap(todoRepository.fetchTodos().first { $0.todoId == id })
     }
     
-    // 아직 값 타입으로 옮기지 않은 화면이 쓰는 객체. DB와 연결되지 않은 복사본이다.
-    private func todo(_ id: Int) throws -> Todo {
-        return Todo(try item(id))
-    }
-    
-    private func group(_ id: Int) -> Group? {
-        return groupRepository.fetchGroup(id: id).map { Group($0) }
+    private func group(_ id: Int) -> TodoGroup? {
+        return groupRepository.fetchGroup(id: id)
     }
     
     private func instantiate<T: UIViewController>(_ storyboard: String, as type: T.Type) throws -> T {
@@ -62,12 +58,9 @@ final class ServiceTests: XCTestCase {
     func testEditingV1TodoKeepsItsRepeatAndLocation() throws {
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         for (id, repeatType, locationType) in [(1, RepeatNotificationType.daily, LocationNotificationType.entry), (3, .monthly, .entry), (6, .none, .exit)] {
-            let todo = try todo(id)
-            let edited = service.initializeTodoData(todo: todo, group: nil, groups: [])
+            var edited = service.initializeTodoData(todo: try item(id), group: nil)
             edited.title = "제목만 수정"
-            var isSuccess = false
-            service.updateTodo(with: todo, updateTodo: edited) { isSuccess = $0 }
-            XCTAssertTrue(isSuccess)
+            XCTAssertTrue(service.updateTodo(edited))
             
             let saved = try item(id)
             XCTAssertEqual(saved.title, "제목만 수정")
@@ -80,33 +73,31 @@ final class ServiceTests: XCTestCase {
     
     func testEditingCompletedTodoKeepsItCompletedAndSilent() throws {
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
-        let todo = try todo(7)
-        service.updateTodo(with: todo, updateTodo: service.initializeTodoData(todo: todo, group: nil, groups: [])) { _ in }
-        XCTAssertTrue(try self.todo(7).isComplete)
+        XCTAssertTrue(service.updateTodo(service.initializeTodoData(todo: try item(7), group: nil)))
+        XCTAssertTrue(try item(7).isComplete)
         XCTAssertEqual(center.identifiers, [])
         
-        GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
-            .completeTodo(todo: todo, isComplete: false) { _ in }
+        let detail = GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
+        XCTAssertTrue(detail.completeTodo(id: 7, isComplete: false))
         XCTAssertEqual(center.identifiers, ["dateNotification7"], "완료를 취소하면 다시 울린다.")
     }
     
     func testDeletingTodoRemovesItsV1Notification() throws {
         center.insert("dateNoti0_1", "dateNoti0_2")
-        GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
-            .deleteTodo(todo: try todo(1)) { XCTAssertTrue($0) }
+        let detail = GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
+        XCTAssertTrue(detail.deleteTodo(id: 1))
         XCTAssertEqual(center.identifiers, ["dateNoti0_2"])
         XCTAssertEqual(todoRepository.fetchTodos().count, 7)
     }
     
-    func testAddedTodoStaysEditable() throws {
+    func testAddingTodoSavesItInGroup() throws {
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
-        let todo = service.initializeTodoData(todo: nil, group: group(5), groups: [])
+        var todo = service.initializeTodoData(todo: nil, group: group(5))
         todo.title = "새 할 일"
         XCTAssertEqual(todo.todoId, 10)
         XCTAssertTrue(service.addTodo(todo))
-        todo.title = "저장한 뒤에 바꿔도 앱이 종료되지 않는다"
         
-        let saved = try self.todo(10)
+        let saved = try item(10)
         XCTAssertEqual(saved.title, "새 할 일")
         XCTAssertEqual(saved.groupId, 5)
     }
@@ -117,9 +108,9 @@ final class ServiceTests: XCTestCase {
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         var expected = manager.storedTodos
         for (id, title) in [(4, "날짜 32"), (5, "모르는 반복"), (6, "알림은 꺼졌는데 값이 남음"), (7, "시각 없음"), (8, "모르는 위치")] {
-            let edited = service.initializeTodoData(todo: try todo(id), group: nil, groups: [])
+            var edited = service.initializeTodoData(todo: try item(id), group: nil)
             edited.title = "수정"
-            service.updateTodo(with: try todo(id), updateTodo: edited) { XCTAssertTrue($0) }
+            XCTAssertTrue(service.updateTodo(edited))
             XCTAssertTrue(expected[id - 1].contains(title))
             expected[id - 1] = expected[id - 1].replacingOccurrences(of: title, with: "수정")
         }
@@ -133,10 +124,10 @@ final class ServiceTests: XCTestCase {
             let detail = GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
             let home = HomeService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
             for id in todoRepository.fetchTodos().map({ $0.todoId }) {
-                let isComplete = try todo(id).isComplete
-                detail.completeTodo(todo: try todo(id), isComplete: !isComplete) { XCTAssertTrue($0) }
-                XCTAssertEqual(try todo(id).isComplete, !isComplete)
-                home.completeTodo(todo: try todo(id), isComplete: isComplete) { XCTAssertTrue($0) }
+                let isComplete = try item(id).isComplete
+                XCTAssertTrue(detail.completeTodo(id: id, isComplete: !isComplete))
+                XCTAssertEqual(try item(id).isComplete, !isComplete)
+                XCTAssertTrue(home.completeTodo(id: id, isComplete: isComplete))
             }
             XCTAssertEqual(manager.storedTodos, original)
         }
@@ -146,7 +137,7 @@ final class ServiceTests: XCTestCase {
         try open(.abnormal)
         let viewController = try instantiate("Group", as: GroupDetailViewController.self)
         viewController.inject(service: GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
-        viewController.group = self.group(1)
+        viewController.group = group(1)
         viewController.loadViewIfNeeded()
         runMainQueue()
         
@@ -176,17 +167,16 @@ final class ServiceTests: XCTestCase {
         try open(.live114)
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         let original = manager.storedTodos
-        let edited = service.initializeTodoData(todo: try todo(1), group: nil, groups: [])
+        var edited = service.initializeTodoData(todo: try item(1), group: nil)
         edited.title = hugeTitle
-        let added = service.initializeTodoData(todo: nil, group: group(0), groups: [])
+        var added = service.initializeTodoData(todo: nil, group: group(0))
         added.title = hugeTitle
         added.isDateNoti = true
         added.date = Date()
         
-        let todo = try todo(1)
         var results: [Bool] = []
         try database.withoutFreeSpace {
-            service.updateTodo(with: todo, updateTodo: edited) { results.append($0) }
+            results.append(service.updateTodo(edited))
             results.append(service.addTodo(added))
         }
         XCTAssertEqual(results, [false, false])
@@ -202,16 +192,14 @@ final class ServiceTests: XCTestCase {
         }
         
         // 1.1.4에서는 여기서 앱이 종료되었다.
-        service.updateTodo(with: todo, updateTodo: edited) { results.append($0) }
-        XCTAssertEqual(results, [false, false, true])
-        XCTAssertEqual(try self.todo(1).title, hugeTitle)
+        XCTAssertTrue(service.updateTodo(edited))
+        XCTAssertEqual(try item(1).title, hugeTitle)
         XCTAssertEqual(center.identifiers, ["dateNotification1"])
     }
     
     /// 삭제에 실패하면 화면에는 그 할 일과 그룹이 그대로 남아 있다. 다시 눌러도 앱이 종료되지 않고 저장되어야 한다.
     func testCanRetryAfterFailedDelete() throws {
         try open(.live114)
-        let todo = try todo(1)
         let detail = GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         var results: [Bool] = []
         try database.withoutFreeSpace {
@@ -226,15 +214,15 @@ final class ServiceTests: XCTestCase {
                     isAdded = groupRepository.add(TodoGroup(groupId: id, title: title)) || isTodoAdded
                 }
             }
-            detail.deleteTodo(todo: todo) { results.append($0) }
+            results.append(detail.deleteTodo(id: 1))
             results.append(groupRepository.delete(id: 7))
         }
         XCTAssertEqual(results, [false, false])
         
-        detail.completeTodo(todo: todo, isComplete: true) { results.append($0) }
+        results.append(detail.completeTodo(id: 1, isComplete: true))
         results.append(groupRepository.delete(id: 7))
         XCTAssertEqual(results, [false, false, true, true])
-        XCTAssertTrue(try self.todo(1).isComplete)
+        XCTAssertTrue(try item(1).isComplete)
         XCTAssertNil(groupRepository.fetchGroup(id: 7))
     }
     
@@ -314,7 +302,7 @@ final class ServiceTests: XCTestCase {
     func testDeletingGroupLeavesNoTodosEvenIfAppIsKilled() throws {
         try open(.live114)
         // 지금은 그룹을 지운 뒤 홈 화면이 할 일을 따로 지운다. 그사이에 앱이 꺼진 상태를 확인한다.
-        WriteGroupService(groupRepository: groupRepository).deleteGroup(try XCTUnwrap(group(7))) { XCTAssertTrue($0) }
+        XCTAssertTrue(WriteGroupService(groupRepository: groupRepository).deleteGroup(id: 7))
         XCTExpectFailure("1.1.5의 5단계에서 그룹과 할 일을 한 번에 지우도록 고친다.") {
             XCTAssertEqual(todoRepository.fetchTodos(groupId: 7).map { $0.todoId }, [])
         }
@@ -322,7 +310,7 @@ final class ServiceTests: XCTestCase {
     
     func testNewGroupDoesNotShowTodosLeftBehindByDeletedGroup() throws {
         try open(.abnormal)
-        let group: TodoGroup = WriteGroupService(groupRepository: groupRepository).initializeGroupData(group: nil)
+        let group = WriteGroupService(groupRepository: groupRepository).initializeGroupData(group: nil)
         XCTExpectFailure("1.1.5의 5단계에서 남아 있는 할 일의 그룹 번호를 피하도록 고친다.") {
             XCTAssertEqual(todoRepository.fetchTodos(groupId: group.groupId).map { $0.title }, [])
         }
@@ -332,16 +320,16 @@ final class ServiceTests: XCTestCase {
     func testGroupCanBeEditedTwiceThenDeleted() throws {
         let viewController = try instantiate("Group", as: GroupDetailViewController.self)
         viewController.inject(service: GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
-        viewController.group = self.group(2)
+        viewController.group = groupRepository.fetchGroup(id: 2)
         viewController.loadViewIfNeeded()
         let service = WriteGroupService(groupRepository: groupRepository)
         
         for (title, color) in [("첫 번째 수정", 4), ("두 번째 수정", 7)] {
             let group = try XCTUnwrap(viewController.group)
-            let edited = service.initializeGroupData(group: group)
+            var edited = service.initializeGroupData(group: group)
             edited.title = title
             edited.appColorIndex = color
-            service.updateGroup(group, with: edited) { XCTAssertTrue($0) }
+            XCTAssertTrue(service.updateGroup(edited))
             viewController.completeEditGroup(group: edited)
             
             XCTAssertEqual(groupRepository.fetchGroup(id: 2)?.title, title)
@@ -349,7 +337,7 @@ final class ServiceTests: XCTestCase {
             XCTAssertEqual(viewController.titleLabel.text, title)
         }
         
-        service.deleteGroup(try XCTUnwrap(viewController.group)) { XCTAssertTrue($0) }
+        XCTAssertTrue(service.deleteGroup(id: try XCTUnwrap(viewController.group).groupId))
         XCTAssertNil(groupRepository.fetchGroup(id: 2))
     }
     
@@ -408,10 +396,10 @@ final class ServiceTests: XCTestCase {
     
     private final class WriteDelegate: WriteTodoViewControllerDelegate, WriteGroupViewControllerDelegate {
         var count = 0
-        func completeEditTodo(todo: Todo) { count += 1 }
-        func completeWriteTodo(todo: Todo) { count += 1 }
-        func completeWriteGroup(group: Group) { count += 1 }
-        func completeEditGroup(group: Group) { count += 1 }
+        func completeEditTodo(todo: TodoItem) { count += 1 }
+        func completeWriteTodo(todo: TodoItem) { count += 1 }
+        func completeWriteGroup(group: TodoGroup) { count += 1 }
+        func completeEditGroup(group: TodoGroup) { count += 1 }
         func deleteGroup(groupId: Int) { }
     }
     
@@ -436,7 +424,7 @@ final class ServiceTests: XCTestCase {
     func testEditScreenOpensWithOutOfRangeWeekAndDay() throws {
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         for (repeatType, day) in [(RepeatNotificationType.weekly, 1), (.monthly, 0), (.monthly, 32), (.monthly, 31)] {
-            let todo = Todo()
+            var todo = TodoItem()
             todo.isDateNoti = true
             todo.date = Date()
             todo.repeatNotiType = repeatType
@@ -449,6 +437,128 @@ final class ServiceTests: XCTestCase {
             XCTAssertEqual(viewController.weekTextField.text, "")
             XCTAssertEqual(viewController.dayTextField.text, day == 31 ? "31일" : "")
         }
+    }
+    
+    private func openWriteTodo(_ todo: TodoItem?, in group: TodoGroup?, service: WriteTodoService? = nil) throws -> WriteTodoViewController {
+        let viewController = try instantiate("Todo", as: WriteTodoViewController.self)
+        viewController.inject(service: service ?? WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+        viewController.todo = todo
+        viewController.group = group
+        viewController.loadViewIfNeeded()
+        runMainQueue()
+        return viewController
+    }
+    
+    private func tap(_ action: String, in viewController: UIViewController) {
+        viewController.perform(NSSelectorFromString(action), with: UIButton())
+    }
+    
+    /// 수정 화면에서 제목만 고치고 저장하면 다른 값은 그대로여야 한다. 알림 설정이 잘못된 할 일은 다시 고를 때까지 저장하지 않는다.
+    func testEditScreenChangesOnlyTitle() throws {
+        UserDefaultStorage.set(true, forKey: .isAdsRemoved)
+        for (fixture, invalidIds) in [(Fixture.live114, []), (.abnormal, [2, 3, 4, 7, 8])] {
+            try open(fixture)
+            for id in todoRepository.fetchTodos().map({ $0.todoId }) {
+                var expected = try item(id)
+                let viewController = try openWriteTodo(try item(id), in: group(expected.groupId))
+                viewController.titleTextField.text = "제목만 수정"
+                tap("tappedCompleteButton:", in: viewController)
+                if !invalidIds.contains(id) {
+                    expected.title = "제목만 수정"
+                }
+                XCTAssertEqual(try item(id), expected)
+            }
+        }
+    }
+    
+    func testNewWeeklyTodoIsSavedAsEntered() throws {
+        let viewController = try openWriteTodo(nil, in: group(5))
+        viewController.titleTextField.text = "새 할 일"
+        viewController.writeTodo.isDateNoti = true
+        tap("tappepDateNotiWeeklyButton:", in: viewController)
+        viewController.weekPicker?.pickerView(viewController.weekPickerView, didSelectRow: 5, inComponent: 0)
+        let time = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 18, minute: 30)))
+        viewController.timePicker?.selectedDate = time
+        viewController.timeTextField.text = "오후 06:30"
+        viewController.searchLocationMapView(didAddCoordinate: CLLocationCoordinate2D(latitude: 35, longitude: 129), radius: 300, locationType: .exit, name: "부산역")
+        viewController.writeTodo.isLocationNoti = true
+        runMainQueue()
+        tap("tappedCompleteButton:", in: viewController)
+        
+        var expected = TodoItem(todoId: 10, groupId: 5, order: 101, title: "새 할 일", isDateNoti: true, date: time,
+                                isLocationNoti: true, locationName: "부산역", longitude: 129, latitude: 35, radius: 300)
+        expected.repeatNotiType = .weekly
+        expected.weekType = .friday
+        expected.locationNotiType = .exit
+        let saved = try item(10)
+        expected.order = saved.order
+        XCTAssertEqual(saved, expected)
+        XCTAssertEqual(center.identifiers, ["dateNotification10", "locationNotification10"])
+    }
+    
+    /// 실제 권한 응답처럼 백그라운드 스레드에서 답한다.
+    private final class BackgroundPermissionService: WriteTodoService {
+        var isAllowed = true
+        
+        override func requestNotificationAuthorization(completion: @escaping (Bool) -> Void) {
+            let isAnswered = DispatchSemaphore(value: 0)
+            DispatchQueue.global().async {
+                completion(self.isAllowed)
+                isAnswered.signal()
+            }
+            isAnswered.wait()
+        }
+    }
+    
+    /// 권한 응답을 받은 스레드에서 입력값을 바꾸면, 사용자가 그사이 고친 다른 값이 사라질 수 있다.
+    func testPermissionAnswerChangesInputOnMainThreadOnly() throws {
+        let service = BackgroundPermissionService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
+        let viewController = try openWriteTodo(try item(9), in: group(5), service: service)
+        for isAllowed in [true, false] {
+            service.isAllowed = isAllowed
+            viewController.dateNotiSwitch.isOn = true
+            viewController.dateNotiSwitch.sendActions(for: .valueChanged)
+            viewController.locationNotiSwitch.isOn = true
+            viewController.locationNotiSwitch.sendActions(for: .valueChanged)
+            let isChangedInBackground = viewController.writeTodo.isDateNoti == isAllowed || viewController.writeTodo.isLocationNoti == isAllowed
+            XCTAssertFalse(isChangedInBackground)
+            viewController.writeTodo.title = "그사이 수정"
+            
+            runMainQueue()
+            XCTAssertEqual(viewController.writeTodo.isDateNoti, isAllowed)
+            XCTAssertEqual(viewController.writeTodo.isLocationNoti, isAllowed)
+            XCTAssertEqual(viewController.writeTodo.title, "그사이 수정")
+            XCTAssertEqual(viewController.dateNotiSwitch.isOn, isAllowed)
+            XCTAssertEqual(viewController.locationNotiSwitch.isOn, isAllowed)
+        }
+    }
+    
+    /// 완료 여부를 바꾸면 화면의 목록과 진행률도 바로 바뀐다.
+    func testListScreensRefreshAfterCompleting() throws {
+        let detail = try instantiate("Group", as: GroupDetailViewController.self)
+        detail.inject(service: GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+        detail.group = groupRepository.fetchGroup(id: 2)
+        detail.loadViewIfNeeded()
+        let home = try instantiate("Main", as: HomeViewController.self)
+        home.inject(service: HomeService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+        home.loadViewIfNeeded()
+        home.fetchDataAndUI()
+        
+        let row = try XCTUnwrap(detail.todos.firstIndex { $0.todoId == 5 })
+        for isComplete in [true, false] {
+            detail.tableView(detail.tableView, didSelectRowAt: IndexPath(row: row, section: 0))
+            runMainQueue()
+            XCTAssertEqual(detail.todos[row].isComplete, isComplete)
+            XCTAssertEqual(detail.percentLabel.text, isComplete ? "66 %" : "33 %")
+        }
+        for isComplete in [true, false] {
+            home.completeTodo(with: try item(6), isComplete: isComplete)
+            XCTAssertEqual(home.todos.first { $0.todoId == 6 }?.isComplete, isComplete)
+        }
+        
+        home.deleteGroup(groupId: 2)
+        runMainQueue()
+        XCTAssertEqual(home.todos.filter { $0.groupId == 2 }, [])
     }
     
     func testDatabaseErrorScreenRetries() {

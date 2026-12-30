@@ -15,8 +15,8 @@ class HomeViewController: BaseViewController {
     private var homeService: HomeService?
     
     // MARK: - Data
-    var groups: [Group] = []
-    var todos: [Todo] = []
+    var groups: [TodoGroup] = []
+    var todos: [TodoItem] = []
     var currentGroupIndex = 0
     var currentColors: [CGColor] = []
     var gradientLayer: CAGradientLayer = CAGradientLayer()
@@ -157,7 +157,7 @@ extension HomeViewController {
         }
     }
     
-    private func moveToGroupDetail(with group: Group) {
+    private func moveToGroupDetail(with group: TodoGroup) {
         guard let groupRepository = homeService?.groupRepository, let todoRepository = homeService?.todoRepository else { return }
         let service = GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository)
         
@@ -231,7 +231,7 @@ extension HomeViewController: UICollectionViewDelegate, UICollectionViewDataSour
 }
 // MARK: - GroupCollectionViewCellDelegate
 extension HomeViewController: GroupCollectionViewCellDelegate {
-    func completeTodo(with todo: Todo?, isComplete: Bool) {
+    func completeTodo(with todo: TodoItem?, isComplete: Bool) {
         if isComplete {
             AnalyticsManager.shared.logEvent(.TAP_HOME_COMPLETE_TODO)
         } else {
@@ -240,17 +240,14 @@ extension HomeViewController: GroupCollectionViewCellDelegate {
         
         guard let todo else { return }
         
-        homeService?.completeTodo(todo: todo, isComplete: isComplete, completion: { [weak self] isSuccess in
-            guard let self = self else { return }
-            if isSuccess {
-                self.fetchDataAndUI()
-            } else {
-                Alert.showError(self, title: "할 일 완료")
-            }
-        })
+        if homeService?.completeTodo(id: todo.todoId, isComplete: isComplete) == true {
+            fetchDataAndUI()
+        } else {
+            Alert.showError(self, title: "할 일 완료")
+        }
     } 
     
-    func tappedGroup(with group: Group) {
+    func tappedGroup(with group: TodoGroup) {
         moveToGroupDetail(with: group)
     }
 }
@@ -261,23 +258,20 @@ extension HomeViewController: WriteGroupViewControllerDelegate {
         popToSelf()
         
         performUIUpdatesOnMain {
-            self.homeService?.deleteGroup(groupId: groupId, completion: { [weak self] isSuccess in
-                guard let self = self else { return }
-                if isSuccess {
-                    self.showToast(message: L10n.Toast.DeleteGroup.complete)
-                    self.fetchDataAndUI()
-                } else {
-                    Alert.showError(self, title: "그룹 삭제")
-                }
-            })
+            if self.homeService?.deleteGroup(id: groupId) == true {
+                self.showToast(message: L10n.Toast.DeleteGroup.complete)
+                self.fetchDataAndUI()
+            } else {
+                Alert.showError(self, title: "그룹 삭제")
+            }
         }
     }
     
-    func completeEditGroup(group: Group) {
+    func completeEditGroup(group: TodoGroup) {
         fetchDataAndUI()
     }
     
-    func completeWriteGroup(group: Group) {
+    func completeWriteGroup(group: TodoGroup) {
         self.showToast(message: L10n.Toast.WriteGroup.complete)
         fetchDataAndUI()
     }

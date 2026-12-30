@@ -8,7 +8,7 @@
 import UIKit
 
 protocol HomeTodoTableViewCellDelegate: AnyObject {
-    func completeTodo(with todo: Todo?, isComplete: Bool)
+    func completeTodo(with todo: TodoItem?, isComplete: Bool)
 }
 class HomeTodoTableViewCell: UITableViewCell {
     
@@ -24,9 +24,9 @@ class HomeTodoTableViewCell: UITableViewCell {
     
     // MARK: - Data
     weak var delegate: HomeTodoTableViewCellDelegate?
-    var todo: Todo?
+    var todo: TodoItem?
     
-    func configure(with todo: Todo, delegate: HomeTodoTableViewCellDelegate) {
+    func configure(with todo: TodoItem, delegate: HomeTodoTableViewCellDelegate) {
         self.todo = todo
         self.delegate = delegate
         

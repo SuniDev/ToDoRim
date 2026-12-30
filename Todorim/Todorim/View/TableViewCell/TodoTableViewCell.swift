@@ -23,10 +23,7 @@ class TodoTableViewCell: UITableViewCell {
     @IBOutlet weak var locationNotiLabel: UILabel!
     @IBOutlet weak var locationNotiViewHeight: NSLayoutConstraint!
     
-    // MARK: - Data
-    var todo: Todo?
-    
-    func configure(with todo: Todo) {
+    func configure(with todo: TodoItem) {
         let isComplete = todo.isComplete
         
         if isComplete {
@@ -69,7 +66,7 @@ class TodoTableViewCell: UITableViewCell {
         }
     }
     
-    private func getDateNotiTitle(with todo: Todo) -> String {
+    private func getDateNotiTitle(with todo: TodoItem) -> String {
         guard let date = todo.date else { return "" }
         
         let timeFormatter = DateFormatter()

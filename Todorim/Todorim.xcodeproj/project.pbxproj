@@ -113,7 +113,6 @@
 		EA115A000000000000000005 /* Repository.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA115A000000000000000006 /* Repository.swift */; };
 		EA115A000000000000000007 /* RealmTodoRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA115A000000000000000008 /* RealmTodoRepository.swift */; };
 		EA115A000000000000000009 /* RealmGroupRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA115A00000000000000000A /* RealmGroupRepository.swift */; };
-		EA115A00000000000000000B /* RealmObjectBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA115A00000000000000000C /* RealmObjectBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXBuildRule section */
@@ -266,7 +265,6 @@
 		EA115A000000000000000006 /* Repository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Repository.swift; sourceTree = "<group>"; };
 		EA115A000000000000000008 /* RealmTodoRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealmTodoRepository.swift; sourceTree = "<group>"; };
 		EA115A00000000000000000A /* RealmGroupRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealmGroupRepository.swift; sourceTree = "<group>"; };
-		EA115A00000000000000000C /* RealmObjectBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealmObjectBridge.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -534,7 +532,6 @@
 				EA9156452C74897500F3426A /* WriteGroupService.swift */,
 				EA9156472C748F3A00F3426A /* GroupDetailService.swift */,
 				EA9156492C74939B00F3426A /* WriteTodoService.swift */,
-				EA115A00000000000000000C /* RealmObjectBridge.swift */,
 			);
 			path = Service;
 			sourceTree = "<group>";
@@ -963,7 +960,6 @@
 				EA115A000000000000000005 /* Repository.swift in Sources */,
 				EA115A000000000000000007 /* RealmTodoRepository.swift in Sources */,
 				EA115A000000000000000009 /* RealmGroupRepository.swift in Sources */,
-				EA115A00000000000000000B /* RealmObjectBridge.swift in Sources */,
 				EA7C5CF12C69A7D40099AB7C /* PickerTextField.swift in Sources */,
 				EABB9C6F2C6C3E2900775657 /* GroupPicker.swift in Sources */,
 				EABB9C772C6C424200775657 /* WeekPicker.swift in Sources */,

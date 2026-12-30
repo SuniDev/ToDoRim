@@ -15,8 +15,8 @@ class GroupDetailViewController: BaseViewController {
     
     // MARK: - Data
     weak var writeGroupDelegate: WriteGroupViewControllerDelegate?
-    var group: Group?
-    var todos: [Todo] = []
+    var group: TodoGroup?
+    var todos: [TodoItem] = []
     
     // MARK: - Outlet
     @IBOutlet weak var titleLabel: UILabel!
@@ -56,7 +56,7 @@ class GroupDetailViewController: BaseViewController {
     
     override func fetchData() {
         guard let group else { return }
-        todos = groupDetailService?.fetchTodos(for: group) ?? []
+        todos = groupDetailService?.fetchTodos(groupId: group.groupId) ?? []
     }
     
     // MARK: - UI 설정
@@ -92,12 +92,10 @@ class GroupDetailViewController: BaseViewController {
     
     private func updateGroupUI() {
         guard let group else { return }
-        // 화면을 갱신하기 전에 그룹이 지워질 수 있으므로 값을 미리 읽어 둔다.
-        let title = group.title
         let colors = [group.startColor, group.endColor]
         
         performUIUpdatesOnMain {
-            self.titleLabel.text = title
+            self.titleLabel.text = group.title
             
             let progressLayer = Utils.getHorizontalLayer(frame: CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: 5.0), colors: colors)
             self.progress.progressImage = progressLayer.createGradientImage()
@@ -169,7 +167,7 @@ extension GroupDetailViewController {
         }
     }
     
-    private func moveToEditTodo(todo: Todo) {
+    private func moveToEditTodo(todo: TodoItem) {
         guard let groupRepository = groupDetailService?.groupRepository, let todoRepository = groupDetailService?.todoRepository else { return }
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository)
         
@@ -216,14 +214,11 @@ extension GroupDetailViewController: UITableViewDelegate, UITableViewDataSource 
         } else {
             AnalyticsManager.shared.logEvent(.TAP_DETAIL_UNCOMPLETE_TODO)
         }
-        groupDetailService?.completeTodo(todo: todo, isComplete: isComplete) { [weak self] isSuccess in
-            guard let self = self else { return }
-            if isSuccess {
-                self.fetchData()
-                self.updateTodosUI()
-            } else {
-                Alert.showError(self, title: "할 일 완료")
-            }
+        if groupDetailService?.completeTodo(id: todo.todoId, isComplete: isComplete) == true {
+            fetchData()
+            updateTodosUI()
+        } else {
+            Alert.showError(self, title: "할 일 완료")
         }
     }
     
@@ -260,32 +255,24 @@ extension GroupDetailViewController: UITableViewDelegate, UITableViewDataSource 
         return action
     }
     
-    private func deleteTodo(todo: Todo, completion: @escaping (Bool) -> Void) {
-        let isComplete: Bool = todo.isComplete
-        groupDetailService?.deleteTodo(todo: todo) { [weak self] isSuccess in
-            guard let self else {
-                completion(false)
-                return
-            }
-            if isSuccess {
-                AnalyticsManager.shared.logEvent(.SUCCESS_DELETE_TODO, parameters: [.IS_COMPLETE: isComplete])
-                self.fetchData()
-                self.updateTodosUI()
-                completion(true)
-            } else {
-                Alert.showError(self, title: "할 일 삭제")
-                completion(false)
-            }
+    private func deleteTodo(todo: TodoItem, completion: (Bool) -> Void) {
+        if groupDetailService?.deleteTodo(id: todo.todoId) == true {
+            AnalyticsManager.shared.logEvent(.SUCCESS_DELETE_TODO, parameters: [.IS_COMPLETE: todo.isComplete])
+            fetchData()
+            updateTodosUI()
+            completion(true)
+        } else {
+            Alert.showError(self, title: "할 일 삭제")
+            completion(false)
         }
     }
 }
 
 // MARK: - WriteGroupViewControllerDelegate
 extension GroupDetailViewController: WriteGroupViewControllerDelegate {
-    func completeWriteGroup(group: Group) { /* Handle group write completion */ }
+    func completeWriteGroup(group: TodoGroup) { /* Handle group write completion */ }
     
-    func completeEditGroup(group: Group) {
-        // 전달받은 group은 입력값을 담은 복사본이라 DB와 연결되어 있지 않다. 저장된 그룹을 다시 읽는다.
+    func completeEditGroup(group: TodoGroup) {
         self.group = groupDetailService?.fetchGroup(id: group.groupId) ?? self.group
         titleLabel.text = group.title
         updateGroupUI()
@@ -298,12 +285,12 @@ extension GroupDetailViewController: WriteGroupViewControllerDelegate {
 }
 
 extension GroupDetailViewController: WriteTodoViewControllerDelegate {
-    func completeEditTodo(todo: Todo) {
+    func completeEditTodo(todo: TodoItem) {
         self.fetchData()
         self.updateTodosUI()
     }
     
-    func completeWriteTodo(todo: Todo) {
+    func completeWriteTodo(todo: TodoItem) {
         self.fetchData()
         self.updateTodosUI()
         self.showToast(message: L10n.Toast.WriteTodo.complete)
