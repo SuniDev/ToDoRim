@@ -162,6 +162,78 @@ final class DatabaseUpgradeTests: XCTestCase {
         }
     }
     
+    // MARK: - 업데이트 직후 저장
+    /// 저장할 때마다 번호로 다시 찾으므로, 마이그레이션이 번호를 바꿔 넣은 직후에도 모두 찾아야 한다.
+    func testV1UserCanSaveRightAfterUpdating() throws {
+        for fixture in [Fixture.v100, .v101] {
+            let database = try TestDatabase(fixture)
+            XCTAssertEqual(RealmFilePreparation.fileFormat(of: database.fileURL), 9)
+            var saved: [String] = []
+            try autoreleasepool {
+                let manager = try database.open()
+                try saveEverything(manager)
+                saved = manager.storedTodos + manager.storedGroups
+            }
+            XCTAssertEqual(database.recordedErrors, [])
+            try autoreleasepool {
+                let manager = try database.open()
+                XCTAssertEqual(manager.storedTodos + manager.storedGroups, saved, "다시 실행해도 저장한 그대로여야 한다.")
+            }
+        }
+    }
+    
+    private func saveEverything(_ manager: RealmManager) throws {
+        let groups = RealmGroupRepository(realmManager: manager), todos = RealmTodoRepository(realmManager: manager)
+        let center = FakeNotificationCenter()
+        let notifications = NotificationManager(center: center)
+        let home = HomeService(groupRepository: groups, todoRepository: todos, notificationManager: notifications)
+        let detail = GroupDetailService(groupRepository: groups, todoRepository: todos, notificationManager: notifications)
+        let writeTodo = WriteTodoService(groupRepository: groups, todoRepository: todos, notificationManager: notifications)
+        let writeGroup = WriteGroupService(groupRepository: groups, todoRepository: todos, notificationManager: notifications)
+        
+        // 완료했다가 취소하면 처음과 같다.
+        let original = manager.storedTodos
+        XCTAssertEqual(original.count, expectedTodos.count)
+        for expected in expectedTodos {
+            XCTAssertTrue(home.completeTodo(id: expected.id, isComplete: !expected.isComplete), expected.title)
+            XCTAssertEqual(todos.fetchTodos().first { $0.todoId == expected.id }?.isComplete, !expected.isComplete, expected.title)
+            XCTAssertTrue(detail.completeTodo(id: expected.id, isComplete: expected.isComplete), expected.title)
+        }
+        XCTAssertEqual(manager.storedTodos, original)
+        
+        // 제목을 고치면 제목만 바뀐다.
+        for todo in todos.fetchTodos() {
+            var edited = writeTodo.initializeTodoData(todo: todo, group: nil)
+            edited.title += " 수정"
+            XCTAssertTrue(writeTodo.updateTodo(edited), todo.title)
+        }
+        XCTAssertEqual(manager.storedTodos, zip(original, expectedTodos).map { $0.replacingOccurrences(of: $1.title, with: "\($1.title) 수정") })
+        XCTAssertEqual(center.identifiers, ["dateNotification1", "dateNotification2", "dateNotification3", "dateNotification4",
+                                            "locationNotification5", "locationNotification6"], "완료한 할 일(7)의 알림은 켜지지 않는다.")
+        
+        // 그룹 수정, 번호가 0인 그룹에 추가, 새 그룹 추가
+        var group = try XCTUnwrap(groups.fetchGroup(id: 0))
+        group.title = "기본그룹 수정"
+        XCTAssertTrue(writeGroup.updateGroup(group))
+        XCTAssertEqual(groups.fetchGroup(id: 0)?.title, "기본그룹 수정")
+        var newTodo = writeTodo.initializeTodoData(todo: nil, group: group)
+        newTodo.title = "새 할 일"
+        XCTAssertTrue(writeTodo.addTodo(newTodo))
+        XCTAssertEqual(todos.fetchTodos(groupId: 0).map { $0.todoId }.sorted(), [1, 2, 3, 4, 10])
+        var newGroup = group
+        newGroup.groupId = groups.nextId()
+        XCTAssertTrue(writeGroup.addGroup(newGroup))
+        XCTAssertEqual(groups.fetchGroups().map { $0.groupId }.sorted(), [0, 2, 5, 6, 7])
+        
+        // 할 일 하나, 할 일이 든 그룹, 빈 그룹 삭제
+        XCTAssertTrue(detail.deleteTodo(id: 9))
+        XCTAssertTrue(writeGroup.deleteGroup(id: 2))
+        XCTAssertTrue(writeGroup.deleteGroup(id: 6))
+        XCTAssertEqual(todos.fetchTodos().map { $0.todoId }.sorted(), [1, 2, 3, 4, 10])
+        XCTAssertEqual(groups.fetchGroups().map { $0.groupId }.sorted(), [0, 5, 7])
+        XCTAssertEqual(center.identifiers, ["dateNotification1", "dateNotification2", "dateNotification3", "dateNotification4"])
+    }
+    
     // MARK: - 원본 보호
     func testOriginalV1FileIsKept() throws {
         let database = try TestDatabase(.v101)
