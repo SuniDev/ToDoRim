@@ -148,8 +148,8 @@ extension GroupDetailViewController {
     }
     
     private func moveToEditGroup() {
-        guard let groupRepository = groupDetailService?.groupRepository else { return }
-        let service = WriteGroupService(groupRepository: groupRepository)
+        guard let groupRepository = groupDetailService?.groupRepository, let todoRepository = groupDetailService?.todoRepository else { return }
+        let service = WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository)
         
         performUIUpdatesOnMain {
             guard let viewController = UIStoryboard(name: "Group", bundle: nil).instantiateViewController(withIdentifier: "WriteGroupViewController") as? WriteGroupViewController else { return }
@@ -279,8 +279,8 @@ extension GroupDetailViewController: WriteGroupViewControllerDelegate {
         writeGroupDelegate?.completeEditGroup(group: group)
     }
     
-    func deleteGroup(groupId: Int) {
-        writeGroupDelegate?.deleteGroup(groupId: groupId)
+    func completeDeleteGroup() {
+        writeGroupDelegate?.completeDeleteGroup()
     }
 }
 

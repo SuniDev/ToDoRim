@@ -140,8 +140,8 @@ extension HomeViewController {
     private func moveToAddGroup() {
         AnalyticsManager.shared.logEvent(.TAP_HOME_WRITE_GROUP)
         
-        guard let groupRepository = homeService?.groupRepository else { return }
-        let service = WriteGroupService(groupRepository: groupRepository)
+        guard let groupRepository = homeService?.groupRepository, let todoRepository = homeService?.todoRepository else { return }
+        let service = WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository)
         
         guard let viewController = UIStoryboard(name: "Group", bundle: nil).instantiateViewController(withIdentifier: "WriteGroupViewController") as? WriteGroupViewController else { return }
         
@@ -254,16 +254,12 @@ extension HomeViewController: GroupCollectionViewCellDelegate {
 
 // MARK: - WriteGroupViewControllerDelegate
 extension HomeViewController: WriteGroupViewControllerDelegate {
-    func deleteGroup(groupId: Int) {
+    func completeDeleteGroup() {
         popToSelf()
         
         performUIUpdatesOnMain {
-            if self.homeService?.deleteGroup(id: groupId) == true {
-                self.showToast(message: L10n.Toast.DeleteGroup.complete)
-                self.fetchDataAndUI()
-            } else {
-                Alert.showError(self, title: "그룹 삭제")
-            }
+            self.showToast(message: L10n.Toast.DeleteGroup.complete)
+            self.fetchDataAndUI()
         }
     }
     

@@ -12,7 +12,7 @@ import GoogleMobileAds
 protocol WriteGroupViewControllerDelegate: AnyObject {
     func completeWriteGroup(group: TodoGroup)
     func completeEditGroup(group: TodoGroup)
-    func deleteGroup(groupId: Int)
+    func completeDeleteGroup()
 }
 
 class WriteGroupViewController: BaseViewController {
@@ -114,7 +114,7 @@ class WriteGroupViewController: BaseViewController {
         let deleteAction = UIAlertAction(title: L10n.Alert.Button.delete, style: .destructive) { [weak self] _ in
             guard let self, let group else { return }
             if self.writeGroupService?.deleteGroup(id: group.groupId) == true {
-                self.delegate?.deleteGroup(groupId: group.groupId)
+                self.delegate?.completeDeleteGroup()
             } else {
                 Alert.showError(self, title: "그룹 삭제")
             }

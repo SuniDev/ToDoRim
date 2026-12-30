@@ -38,14 +38,4 @@ class HomeService {
         }
         return true
     }
-    
-    func deleteGroup(id: Int) -> Bool {
-        let todoIds = todoRepository.fetchTodos(groupId: id).map { $0.todoId }
-        
-        AnalyticsManager.shared.logEvent(.SUCCESS_DELETE_GROUP, parameters: [.TODO_COUNT: todoIds.count])
-        
-        guard todoRepository.deleteAll(groupId: id) else { return false }
-        todoIds.forEach { notificationManager.remove(id: $0) }
-        return true
-    }
 }

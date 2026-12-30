@@ -15,7 +15,9 @@ final class RealmGroupRepository: GroupRepository {
     }
     
     func nextId() -> Int {
-        return (realmManager.fetch(Group.self).max(ofProperty: "groupId") ?? 0) + 1
+        let groupMax = realmManager.fetch(Group.self).max(ofProperty: "groupId") ?? 0
+        let todoMax = realmManager.fetch(Todo.self).max(ofProperty: "groupId") ?? 0
+        return max(groupMax, todoMax) + 1
     }
     
     func nextOrder() -> Int {
@@ -39,6 +41,6 @@ final class RealmGroupRepository: GroupRepository {
     }
     
     func delete(id: Int) -> Bool {
-        return realmManager.delete(Group.self, id: id)
+        return realmManager.delete(Group.self, id: id, with: realmManager.fetch(Todo.self).filter("groupId == %@", id))
     }
 }

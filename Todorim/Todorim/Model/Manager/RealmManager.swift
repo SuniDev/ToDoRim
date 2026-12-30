@@ -201,9 +201,15 @@ class RealmManager {
         }
     }
     
-    func delete<T: Object>(_ objects: Results<T>) -> Bool {
-        return write(.delete, T.self) {
-            realm.delete(objects)
+    /// 딸린 객체까지 한 트랜잭션에서 지운다. 도중에 앱이 꺼지거나 실패하면 모두 남는다.
+    func delete<T: Object, Child: Object>(_ type: T.Type, id: Int, with children: Results<Child>) -> Bool {
+        guard let object = find(type, id: id) else {
+            record(.delete, type, cause: "not in database")
+            return false
+        }
+        return write(.delete, type) {
+            realm.delete(children)
+            realm.delete(object)
         }
     }
     

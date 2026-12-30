@@ -46,8 +46,4 @@ final class RealmTodoRepository: TodoRepository {
     func delete(id: Int) -> Bool {
         return realmManager.delete(Todo.self, id: id)
     }
-    
-    func deleteAll(groupId: Int) -> Bool {
-        return realmManager.delete(realmManager.fetch(Todo.self).filter("groupId == %@", groupId))
-    }
 }

@@ -200,6 +200,10 @@ final class ServiceTests: XCTestCase {
     /// 삭제에 실패하면 화면에는 그 할 일과 그룹이 그대로 남아 있다. 다시 눌러도 앱이 종료되지 않고 저장되어야 한다.
     func testCanRetryAfterFailedDelete() throws {
         try open(.live114)
+        scheduleAll()
+        let identifiers = center.identifiers
+        let groupTodos = todoRepository.fetchTodos(groupId: 7)
+        let group = WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         let detail = GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         var results: [Bool] = []
         try database.withoutFreeSpace {
@@ -215,12 +219,16 @@ final class ServiceTests: XCTestCase {
                 }
             }
             results.append(detail.deleteTodo(id: 1))
-            results.append(groupRepository.delete(id: 7))
+            results.append(group.deleteGroup(id: 7))
         }
         XCTAssertEqual(results, [false, false])
+        XCTAssertNotNil(groupRepository.fetchGroup(id: 7))
+        XCTAssertEqual(todoRepository.fetchTodos(groupId: 7), groupTodos)
+        XCTAssertEqual(groupTodos.count, 2)
+        XCTAssertEqual(center.identifiers, identifiers, "지우지 못했으면 알림도 그대로 둔다.")
         
         results.append(detail.completeTodo(id: 1, isComplete: true))
-        results.append(groupRepository.delete(id: 7))
+        results.append(group.deleteGroup(id: 7))
         XCTAssertEqual(results, [false, false, true, true])
         XCTAssertTrue(try item(1).isComplete)
         XCTAssertNil(groupRepository.fetchGroup(id: 7))
@@ -251,8 +259,11 @@ final class ServiceTests: XCTestCase {
             XCTAssertEqual(manager.storedTodos + manager.storedGroups, original)
             
             // 추가할 때도 모든 항목이 저장된다.
-            XCTAssertTrue(todos.allSatisfy { todoRepository.delete(id: $0.todoId) && todoRepository.add($0) })
-            XCTAssertTrue(groups.allSatisfy { groupRepository.delete(id: $0.groupId) && groupRepository.add($0) })
+            XCTAssertTrue(todos.allSatisfy { todoRepository.delete(id: $0.todoId) })
+            XCTAssertTrue(groups.allSatisfy { groupRepository.delete(id: $0.groupId) })
+            XCTAssertEqual(manager.storedTodos + manager.storedGroups, [])
+            XCTAssertTrue(todos.allSatisfy { todoRepository.add($0) })
+            XCTAssertTrue(groups.allSatisfy { groupRepository.add($0) })
             XCTAssertEqual(manager.storedTodos + manager.storedGroups, original)
         }
     }
@@ -299,21 +310,40 @@ final class ServiceTests: XCTestCase {
     }
     
     // MARK: - 그룹 삭제
-    func testDeletingGroupLeavesNoTodosEvenIfAppIsKilled() throws {
-        try open(.live114)
-        // 지금은 그룹을 지운 뒤 홈 화면이 할 일을 따로 지운다. 그사이에 앱이 꺼진 상태를 확인한다.
-        XCTAssertTrue(WriteGroupService(groupRepository: groupRepository).deleteGroup(id: 7))
-        XCTExpectFailure("1.1.5의 5단계에서 그룹과 할 일을 한 번에 지우도록 고친다.") {
-            XCTAssertEqual(todoRepository.fetchTodos(groupId: 7).map { $0.todoId }, [])
-        }
+    private func scheduleAll() {
+        todoRepository.fetchTodos().forEach { notificationManager.update(with: $0) }
     }
     
+    /// 그룹만 지워진 채 앱이 꺼지면 할 일이 남는다. 그룹을 지우는 것만으로 할 일과 알림까지 모두 정리되어야 한다.
+    func testDeletingGroupAlsoDeletesItsTodosAndNotifications() throws {
+        try open(.live114)
+        scheduleAll()
+        XCTAssertEqual(center.identifiers.filter { $0.hasSuffix("8") || $0.hasSuffix("9") }, ["dateNotification8", "dateNotification9", "locationNotification9"])
+        let otherTodos = manager.storedTodos.filter { !$0.hasPrefix("8, 7,") && !$0.hasPrefix("9, 7,") }
+        let otherGroups = manager.storedGroups.filter { !$0.hasPrefix("7,") }
+        let otherNotifications = center.identifiers.filter { !$0.hasSuffix("8") && !$0.hasSuffix("9") }
+        XCTAssertEqual(otherTodos.count, 7)
+        
+        let service = WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
+        XCTAssertTrue(service.deleteGroup(id: 7))
+        XCTAssertEqual(manager.storedTodos, otherTodos)
+        XCTAssertEqual(manager.storedGroups, otherGroups)
+        XCTAssertEqual(center.identifiers, otherNotifications)
+        
+        XCTAssertTrue(service.deleteGroup(id: 6), "할 일이 없는 그룹도 지울 수 있다.")
+        XCTAssertEqual(manager.storedTodos, otherTodos)
+    }
+    
+    /// 이전 버전에서 그룹만 지워져 남은 할 일은 지우지 않고, 새 그룹에도 나타나지 않게 한다.
     func testNewGroupDoesNotShowTodosLeftBehindByDeletedGroup() throws {
         try open(.abnormal)
-        let group = WriteGroupService(groupRepository: groupRepository).initializeGroupData(group: nil)
-        XCTExpectFailure("1.1.5의 5단계에서 남아 있는 할 일의 그룹 번호를 피하도록 고친다.") {
-            XCTAssertEqual(todoRepository.fetchTodos(groupId: group.groupId).map { $0.title }, [])
-        }
+        let service = WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
+        let original = manager.storedTodos
+        let group = service.initializeGroupData(group: nil)
+        XCTAssertEqual(group.groupId, 5, "그룹은 3번까지 있고, 남은 할 일이 4번 그룹을 쓴다.")
+        XCTAssertTrue(service.addGroup(group))
+        XCTAssertEqual(todoRepository.fetchTodos(groupId: group.groupId), [])
+        XCTAssertEqual(manager.storedTodos, original)
     }
     
     // MARK: - 그룹 수정
@@ -322,7 +352,7 @@ final class ServiceTests: XCTestCase {
         viewController.inject(service: GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
         viewController.group = groupRepository.fetchGroup(id: 2)
         viewController.loadViewIfNeeded()
-        let service = WriteGroupService(groupRepository: groupRepository)
+        let service = WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         
         for (title, color) in [("첫 번째 수정", 4), ("두 번째 수정", 7)] {
             let group = try XCTUnwrap(viewController.group)
@@ -400,7 +430,7 @@ final class ServiceTests: XCTestCase {
         func completeWriteTodo(todo: TodoItem) { count += 1 }
         func completeWriteGroup(group: TodoGroup) { count += 1 }
         func completeEditGroup(group: TodoGroup) { count += 1 }
-        func deleteGroup(groupId: Int) { }
+        func completeDeleteGroup() { }
     }
     
     func testAdFailureFinishesWritingOnce() throws {
@@ -556,8 +586,12 @@ final class ServiceTests: XCTestCase {
             XCTAssertEqual(home.todos.first { $0.todoId == 6 }?.isComplete, isComplete)
         }
         
-        home.deleteGroup(groupId: 2)
+        detail.writeGroupDelegate = home
+        let service = WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
+        XCTAssertTrue(service.deleteGroup(id: 2))
+        detail.completeDeleteGroup()
         runMainQueue()
+        XCTAssertEqual(home.groups.map { $0.groupId }.sorted(), [0, 5, 6])
         XCTAssertEqual(home.todos.filter { $0.groupId == 2 }, [])
     }
     
