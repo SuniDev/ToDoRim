@@ -7,12 +7,12 @@
 
 import Foundation
 
-class GroupDetailService {
+class GroupDetailService: TodoCompleting {
     
     let groupRepository: GroupRepository
     let todoRepository: TodoRepository
     
-    private let notificationManager: NotificationManager
+    let notificationManager: NotificationManager
 
     init(groupRepository: GroupRepository, todoRepository: TodoRepository, notificationManager: NotificationManager = .shared) {
         self.groupRepository = groupRepository
@@ -26,17 +26,6 @@ class GroupDetailService {
     
     func fetchTodos(groupId: Int) -> [TodoItem] {
         return todoRepository.fetchTodos(groupId: groupId)
-    }
-    
-    func completeTodo(id: Int, isComplete: Bool) -> Bool {
-        // 화면이 들고 있는 값은 완료 여부가 바뀌기 전의 값이므로, 저장된 할 일로 알림을 정한다.
-        guard let todo = todoRepository.setComplete(isComplete, id: id) else { return false }
-        if todo.isComplete {
-            notificationManager.remove(id: todo.todoId)
-        } else {
-            notificationManager.update(with: todo)
-        }
-        return true
     }
     
     func deleteTodo(id: Int) -> Bool {

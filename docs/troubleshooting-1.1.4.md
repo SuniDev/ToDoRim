@@ -39,7 +39,7 @@ guard rename(copyURL.path, fileURL.path) == 0 else {
 
 **결과**: v1.0.0과 v1.0.1 형식의 DB 파일을 열었을 때 그룹, 할 일, 알림 설정이 모두 유지되는 것을 테스트로 확인했습니다. DB를 열지 못하는 다른 경우에도 앱을 종료하지 않고 다시 시도와 문의를 안내합니다.
 
-[RealmFilePreparation.swift](../Todorim/Todorim/Model/Manager/RealmFilePreparation.swift) · [RealmManager.swift](../Todorim/Todorim/Model/Manager/RealmManager.swift) · [변환기 빌드 스크립트](../Todorim/Frameworks/LegacyRealmUpgrade/build-legacy-realm.sh)
+[RealmFilePreparation.swift](../Todorim/Todorim/Data/Realm/RealmFilePreparation.swift) · [RealmManager.swift](../Todorim/Todorim/Data/Realm/RealmManager.swift) · [변환기 빌드 스크립트](../Todorim/Frameworks/LegacyRealmUpgrade/build-legacy-realm.sh)
 
 ## 2. 완료하거나 삭제한 할 일의 알림이 계속 울리는 문제
 
