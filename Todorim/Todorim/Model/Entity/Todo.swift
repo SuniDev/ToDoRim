@@ -55,19 +55,48 @@ class Todo: Object {
         }
     }
     
-    /// v1에서 옮겨 온 뒤 한 번도 수정하지 않아 한글 알림 값이 남아 있는지 여부
-    var hasV1RepeatType: Bool {
-        return repeatNotiType != .none && RepeatNotificationType(rawValue: repeatType) == nil
-    }
-    var hasV1LocationType: Bool {
-        return locationNotiType != .none && LocationNotificationType(rawValue: locationType) == nil
-    }
-    
     @objc dynamic var longitude = 0.0
     @objc dynamic var latitude = 0.0
     @objc dynamic var radius = 100.0
         
     override static func primaryKey() -> String? {
         return "todoId"
+    }
+}
+
+// MARK: - 값 타입과 변환
+extension Todo {
+    var item: TodoItem {
+        return TodoItem(
+            todoId: todoId, groupId: groupId, order: order, title: title, isComplete: isComplete,
+            isDateNoti: isDateNoti, date: date, week: week, day: day, repeatType: repeatType,
+            isLocationNoti: isLocationNoti, locationName: locationName, locationType: locationType,
+            longitude: longitude, latitude: latitude, radius: radius
+        )
+    }
+    
+    convenience init(_ item: TodoItem) {
+        self.init()
+        todoId = item.todoId
+        order = item.order
+        isComplete = item.isComplete
+        setContent(of: item)
+    }
+    
+    /// 작성 화면에서 고칠 수 있는 항목만 바꾼다. 번호, 순서, 완료 여부는 그대로 둔다.
+    func setContent(of item: TodoItem) {
+        groupId = item.groupId
+        title = item.title
+        isDateNoti = item.isDateNoti
+        date = item.date
+        week = item.week
+        day = item.day
+        repeatType = item.repeatType
+        isLocationNoti = item.isLocationNoti
+        locationName = item.locationName
+        locationType = item.locationType
+        longitude = item.longitude
+        latitude = item.latitude
+        radius = item.radius
     }
 }

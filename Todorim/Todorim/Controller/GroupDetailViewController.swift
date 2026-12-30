@@ -132,8 +132,8 @@ extension GroupDetailViewController {
     }
     
     private func moveToWriteTodo() {
-        guard let groupStorage = groupDetailService?.groupStorage, let todoStoreage = groupDetailService?.todoStorage else { return }
-        let service = WriteTodoService(groupStoreage: groupStorage, todoStorage: todoStoreage)
+        guard let groupRepository = groupDetailService?.groupRepository, let todoRepository = groupDetailService?.todoRepository else { return }
+        let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository)
         
         guard let viewController = UIStoryboard(name: "Todo", bundle: nil).instantiateViewController(withIdentifier: "WriteTodoViewController") as? WriteTodoViewController else { return }
         
@@ -150,8 +150,8 @@ extension GroupDetailViewController {
     }
     
     private func moveToEditGroup() {
-        guard let groupStorage = groupDetailService?.groupStorage else { return }
-        let service = WriteGroupService(groupStorage: groupStorage)
+        guard let groupRepository = groupDetailService?.groupRepository else { return }
+        let service = WriteGroupService(groupRepository: groupRepository)
         
         performUIUpdatesOnMain {
             guard let viewController = UIStoryboard(name: "Group", bundle: nil).instantiateViewController(withIdentifier: "WriteGroupViewController") as? WriteGroupViewController else { return }
@@ -170,8 +170,8 @@ extension GroupDetailViewController {
     }
     
     private func moveToEditTodo(todo: Todo) {
-        guard let groupStorage = groupDetailService?.groupStorage, let todoStoreage = groupDetailService?.todoStorage else { return }
-        let service = WriteTodoService(groupStoreage: groupStorage, todoStorage: todoStoreage)
+        guard let groupRepository = groupDetailService?.groupRepository, let todoRepository = groupDetailService?.todoRepository else { return }
+        let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository)
         
         performUIUpdatesOnMain {
             guard let viewController = UIStoryboard(name: "Todo", bundle: nil).instantiateViewController(withIdentifier: "WriteTodoViewController") as? WriteTodoViewController else { return }

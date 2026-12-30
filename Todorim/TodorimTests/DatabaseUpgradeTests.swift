@@ -41,18 +41,18 @@ final class DatabaseUpgradeTests: XCTestCase {
     
     private func assertV1Data(_ manager: RealmManager, groupOrders: [Int: Int], todoOrder: (Int) -> Int,
                               file: StaticString = #filePath, line: UInt = #line) {
-        let groups = GroupStorage(realmManager: manager).getGroups()
+        let groups = RealmGroupRepository(realmManager: manager).fetchGroups()
         XCTAssertEqual(groups.map { $0.groupId }, groupOrders.sorted { $0.value < $1.value }.map { $0.key }, file: file, line: line)
         let expectedGroups: [Int: (title: String, color: Int)] = [0: ("기본그룹", 0), 2: ("집 💫", 3), 5: ("회사", 9), 6: ("빈 그룹", 1)]
         for group in groups {
             XCTAssertEqual(group.title, expectedGroups[group.groupId]?.title, file: file, line: line)
             XCTAssertEqual(group.appColorIndex, expectedGroups[group.groupId]?.color, file: file, line: line)
             XCTAssertEqual(group.order, groupOrders[group.groupId], file: file, line: line)
-            XCTAssertEqual(group["startColorHax"] as? String, GroupColor.getStart(index: group.appColorIndex).toHexString(), file: file, line: line)
-            XCTAssertEqual(group["endColorHax"] as? String, GroupColor.getEnd(index: group.appColorIndex).toHexString(), file: file, line: line)
+            XCTAssertEqual(group.startColorHex, GroupColor.getStart(index: group.appColorIndex).toHexString(), file: file, line: line)
+            XCTAssertEqual(group.endColorHex, GroupColor.getEnd(index: group.appColorIndex).toHexString(), file: file, line: line)
         }
         
-        let todos = TodoStorage(realmManager: manager).getTodos()
+        let todos = RealmTodoRepository(realmManager: manager).fetchTodos()
         XCTAssertEqual(todos.map { $0.todoId }.sorted(), expectedTodos.map { $0.id }, file: file, line: line)
         for expected in expectedTodos {
             guard let todo = todos.first(where: { $0.todoId == expected.id }) else { continue }
@@ -98,8 +98,8 @@ final class DatabaseUpgradeTests: XCTestCase {
     
     func testLiveFreshUserKeepsEverything() throws {
         let manager = try TestDatabase(.live113Fresh).open()
-        let groups = GroupStorage(realmManager: manager).getGroups()
-        let todos = TodoStorage(realmManager: manager).getTodos()
+        let groups = RealmGroupRepository(realmManager: manager).fetchGroups()
+        let todos = RealmTodoRepository(realmManager: manager).fetchTodos()
         XCTAssertEqual(groups.map { $0.title }, [L10n.Group.Init.title])
         XCTAssertEqual(groups.map { $0.appColorIndex }, [1])
         XCTAssertEqual(todos.map { $0.title }, [L10n.Todo.Init.title])
@@ -149,7 +149,7 @@ final class DatabaseUpgradeTests: XCTestCase {
     func testNewInstallOpensEmptyDatabase() throws {
         let database = try TestDatabase()
         let manager = try database.open()
-        XCTAssertTrue(GroupStorage(realmManager: manager).getGroups().isEmpty)
+        XCTAssertTrue(RealmGroupRepository(realmManager: manager).fetchGroups().isEmpty)
         XCTAssertEqual(database.backupNames, [])
     }
     

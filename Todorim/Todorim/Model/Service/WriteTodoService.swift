@@ -11,63 +11,44 @@ import CoreLocation
 
 class WriteTodoService {
     
-    let groupStoreage: GroupStorage
-    let todoStorage: TodoStorage
+    let groupRepository: GroupRepository
+    let todoRepository: TodoRepository
     private let notificationManager: NotificationManager
     
-    init(groupStoreage: GroupStorage, todoStorage: TodoStorage, notificationManager: NotificationManager = .shared) {
-        self.groupStoreage = groupStoreage
-        self.todoStorage = todoStorage
+    init(groupRepository: GroupRepository, todoRepository: TodoRepository, notificationManager: NotificationManager = .shared) {
+        self.groupRepository = groupRepository
+        self.todoRepository = todoRepository
         self.notificationManager = notificationManager
     }
     
-    // Todo 데이터 초기 설정
-    func initializeTodoData(todo: Todo?, group: Group?, groups: [Group]) -> Todo {
-        let writeTodo = Todo()
-        
+    /// 작성 화면의 초기값. 수정할 할 일이 없으면 그룹에 넣을 새 할 일을 만든다.
+    func initializeTodoData(todo: TodoItem?, group: TodoGroup?) -> TodoItem {
         if let todo {
-            writeTodo.groupId = todo.groupId
-            writeTodo.todoId = todo.todoId
-            writeTodo.order = todo.order
-            writeTodo.title = todo.title
-            writeTodo.isComplete = todo.isComplete
-            writeTodo.isDateNoti = todo.isDateNoti
-            writeTodo.date = todo.date
-            writeTodo.weekType = todo.weekType
-            writeTodo.day = todo.day
-            writeTodo.repeatNotiType = todo.repeatNotiType
-            writeTodo.isLocationNoti = todo.isLocationNoti
-            writeTodo.locationName = todo.locationName
-            writeTodo.locationNotiType = todo.locationNotiType
-            writeTodo.longitude = todo.longitude
-            writeTodo.latitude = todo.latitude
-            writeTodo.radius = todo.radius
-        } else if let group {
-            writeTodo.groupId = group.groupId
-            writeTodo.todoId = todoStorage.getNextId()
-            writeTodo.order = todoStorage.getNextOrder()
+            return todo
         }
-        
-        return writeTodo
+        var newTodo = TodoItem()
+        if let group {
+            newTodo.groupId = group.groupId
+            newTodo.todoId = todoRepository.nextId()
+            newTodo.order = todoRepository.nextOrder()
+        }
+        return newTodo
     }
     
-    func getGroups() -> [Group] {
-        return groupStoreage.getGroups()
+    func getGroups() -> [TodoGroup] {
+        return groupRepository.fetchGroups()
     }
     
     // 저장된 Todo를 새롭게 업데이트
-    func updateTodo(with todo: Todo, updateTodo: Todo, completion: @escaping (Bool) -> Void) {
-        todoStorage.update(with: todo, writeTodo: updateTodo) { isSuccess in
-            if isSuccess {
-                self.notificationManager.update(with: updateTodo)
-            }
-            completion(isSuccess)
-        }
+    func updateTodo(_ todo: TodoItem) -> Bool {
+        guard todoRepository.update(todo) else { return false }
+        notificationManager.update(with: todo)
+        return true
     }
     
     // 새로운 Todo를 저장
-    func addTodo(_ todo: Todo) -> Bool {
-        guard todoStorage.add(todo) else { return false }
+    func addTodo(_ todo: TodoItem) -> Bool {
+        guard todoRepository.add(todo) else { return false }
         notificationManager.update(with: todo)
         return true
     }
@@ -94,24 +75,5 @@ class WriteTodoService {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             completion(settings.authorizationStatus)
         }
-    }
-    
-    // 날짜 알림 초기화
-    func resetDateNotificationSettings(for todo: Todo) {
-        todo.isDateNoti = false
-        todo.date = nil
-        todo.weekType = .none
-        todo.day = 0
-        todo.repeatNotiType = .none
-    }
-    
-    // 위치 알림 초기화
-    func resetLocationNotificationSettings(for todo: Todo) {
-        todo.isLocationNoti = false
-        todo.longitude = 0
-        todo.latitude = 0
-        todo.radius = 100.0
-        todo.locationName = ""
-        todo.locationNotiType = .none
     }
 }

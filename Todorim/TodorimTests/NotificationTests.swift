@@ -22,30 +22,18 @@ final class NotificationTests: XCTestCase {
     
     /// repeatType/locationType에는 DB에 저장된 문자열을 그대로 넣는다.
     private func makeTodo(id: Int = 12, group: Int = 1, isComplete: Bool = false, repeatType: String? = nil, date: Date? = nil,
-                          week: WeekType = .sunday, day: Int = 1, locationType: String? = nil) -> Todo {
-        let todo = Todo()
-        todo.todoId = id
-        todo.groupId = group
-        todo.title = "할 일 \(id)"
-        todo.isComplete = isComplete
-        todo.weekType = week
-        todo.day = day
-        if let repeatType {
-            todo.isDateNoti = true
-            todo.date = date ?? halfPastNine
-            todo.setValue(repeatType, forKey: "repeatType")
-        }
-        if let locationType {
-            todo.isLocationNoti = true
-            todo.setValue(locationType, forKey: "locationType")
-            todo.latitude = 37.5
-            todo.longitude = 127
-        }
-        return todo
+                          week: WeekType = .sunday, day: Int = 1, locationType: String? = nil) -> TodoItem {
+        return TodoItem(
+            todoId: id, groupId: group, title: "할 일 \(id)", isComplete: isComplete,
+            isDateNoti: repeatType != nil, date: repeatType == nil ? nil : date ?? halfPastNine,
+            week: week.rawValue, day: day, repeatType: repeatType ?? "none",
+            isLocationNoti: locationType != nil, locationType: locationType ?? "none",
+            longitude: locationType == nil ? 0 : 127, latitude: locationType == nil ? 0 : 37.5
+        )
     }
     
     @discardableResult
-    private func migrate(_ todos: @escaping () -> [Todo]) -> Bool {
+    private func migrate(_ todos: @escaping () -> [TodoItem]) -> Bool {
         let expectation = expectation(description: "migrate")
         var result = false
         manager.migrateLegacyNotifications(fetchTodos: todos) {
@@ -180,7 +168,8 @@ final class NotificationTests: XCTestCase {
     }
     
     func testMigrationRespectsChangesMadeMeanwhile() {
-        let first = makeTodo(id: 1, repeatType: "매일"), second = makeTodo(id: 2, repeatType: "매일")
+        let first = makeTodo(id: 1, repeatType: "매일")
+        var second = makeTodo(id: 2, repeatType: "매일")
         center.insert("dateNoti0_1", "dateNoti0_2")
         center.willAdd = { [manager] request in
             if request.identifier == "dateNotification1" { // 첫 알림을 옮기는 사이 사용자가 두 번째 할 일을 완료했다.
@@ -201,7 +190,7 @@ final class NotificationTests: XCTestCase {
     }
     
     func testMigrationWaitsForRoomInsteadOfPushingOthersOut() {
-        let todos = (1...65).map { makeTodo(id: $0, repeatType: "매일") } // 65번의 v1 알림은 이미 사라진 상태
+        var todos = (1...65).map { makeTodo(id: $0, repeatType: "매일") } // 65번의 v1 알림은 이미 사라진 상태
         todos.dropLast().forEach { center.insert("dateNoti0_\($0.todoId)") }
         XCTAssertFalse(migrate { todos })
         XCTAssertEqual(center.identifiers, todos.dropLast().map { "dateNotification\($0.todoId)" }.sorted())

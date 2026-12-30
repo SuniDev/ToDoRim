@@ -175,29 +175,29 @@ class RealmManager {
         ]))
     }
     
-    /// 객체의 값을 복사해 저장한다. 넘긴 객체는 DB와 연결되지 않으므로 저장한 뒤에도 자유롭게 바꿀 수 있다.
     func add<T: Object>(_ object: T) -> Bool {
         return write(.add, T.self) {
             _ = realm.create(T.self, value: object, update: .error)
         }
     }
     
-    func update<T: Object>(_ object: T, block: (T) -> Void) -> Bool {
-        return write(.update, T.self) {
+    func update<T: Object>(_ type: T.Type, id: Int, block: (T) -> Void) -> Bool {
+        guard let object = find(type, id: id) else {
+            record(.update, type, cause: "not in database")
+            return false
+        }
+        return write(.update, type) {
             block(object)
         }
     }
     
-    func delete<T: Object>(_ object: T) -> Bool {
-        // DB에 연결되지 않았거나 이미 지워진 객체를 지우려 하면 앱이 종료된다.
-        guard object.realm != nil, !object.isInvalidated,
-              let key = T.primaryKey(), let stored = realm.object(ofType: T.self, forPrimaryKey: object[key]) else {
-            record(.delete, T.self, cause: "not in database")
+    func delete<T: Object>(_ type: T.Type, id: Int) -> Bool {
+        guard let object = find(type, id: id) else {
+            record(.delete, type, cause: "not in database")
             return false
         }
-        // 지우는 데 쓴 객체는 삭제가 취소되어도 DB와 연결이 끊긴다. 화면이 들고 있는 객체는 계속 쓸 수 있게 둔다.
-        return write(.delete, T.self) {
-            realm.delete(stored)
+        return write(.delete, type) {
+            realm.delete(object)
         }
     }
     
@@ -207,7 +207,12 @@ class RealmManager {
         }
     }
     
-    func fetch<T: Object>(_ type: T.Type) -> Results<T>? {
+    // MARK: - 조회
+    func fetch<T: Object>(_ type: T.Type) -> Results<T> {
         return realm.objects(type)
+    }
+    
+    func find<T: Object>(_ type: T.Type, id: Int) -> T? {
+        return realm.object(ofType: type, forPrimaryKey: id)
     }
 }

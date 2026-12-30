@@ -9,45 +9,39 @@ import Foundation
 
 class GroupDetailService {
     
-    let groupStorage: GroupStorage
-    let todoStorage: TodoStorage
+    let groupRepository: GroupRepository
+    let todoRepository: TodoRepository
     
     private let notificationManager: NotificationManager
 
-    init(groupStorage: GroupStorage, todoStorage: TodoStorage, notificationManager: NotificationManager = .shared) {
-        self.groupStorage = groupStorage
-        self.todoStorage = todoStorage
+    init(groupRepository: GroupRepository, todoRepository: TodoRepository, notificationManager: NotificationManager = .shared) {
+        self.groupRepository = groupRepository
+        self.todoRepository = todoRepository
         self.notificationManager = notificationManager
     }
     
-    func fetchGroup(id: Int) -> Group? {
-        return groupStorage.getGroup(id: id)
+    func fetchGroup(id: Int) -> TodoGroup? {
+        return groupRepository.fetchGroup(id: id)
     }
     
-    func fetchTodos(for group: Group) -> [Todo] {
-        return todoStorage.getTodos(groupId: group.groupId)
+    func fetchTodos(groupId: Int) -> [TodoItem] {
+        return todoRepository.fetchTodos(groupId: groupId)
     }
     
-    func completeTodo(todo: Todo, isComplete: Bool, completion: @escaping (Bool) -> Void) {
-        todoStorage.updateComplete(with: todo, isComplete: isComplete) { isSuccess in
-            if isSuccess {
-                if isComplete {
-                    self.notificationManager.remove(id: todo.todoId)
-                } else {
-                    self.notificationManager.update(with: todo)
-                }
-            }
-            completion(isSuccess)
+    func completeTodo(id: Int, isComplete: Bool) -> Bool {
+        // 화면이 들고 있는 값은 완료 여부가 바뀌기 전의 값이므로, 저장된 할 일로 알림을 정한다.
+        guard let todo = todoRepository.setComplete(isComplete, id: id) else { return false }
+        if todo.isComplete {
+            notificationManager.remove(id: todo.todoId)
+        } else {
+            notificationManager.update(with: todo)
         }
+        return true
     }
     
-    func deleteTodo(todo: Todo, completion: @escaping (Bool) -> Void) {
-        let id: Int = todo.todoId
-        todoStorage.deleteTodo(with: todo) { isSuccess in
-            if isSuccess {
-                self.notificationManager.remove(id: id)
-            }
-            completion(isSuccess)
-        }
+    func deleteTodo(id: Int) -> Bool {
+        guard todoRepository.delete(id: id) else { return false }
+        notificationManager.remove(id: id)
+        return true
     }
 }

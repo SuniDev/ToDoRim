@@ -82,7 +82,8 @@ extension RealmManager {
     
     /// 번호, 순서, 이름 | 색 번호, 시작 색, 끝 색
     var storedGroups: [String] {
-        return GroupStorage(realmManager: self).getGroups().sorted { $0.groupId < $1.groupId }.map { group in
+        let ids = RealmGroupRepository(realmManager: self).fetchGroups().map { $0.groupId }.sorted()
+        return ids.compactMap { find(Group.self, id: $0) }.map { group in
             [["groupId", "order", "title"], ["appColorIndex", "startColorHax", "endColorHax"]]
                 .map { $0.map { text(group[$0]) }.joined(separator: ", ") }.joined(separator: " | ")
         }
@@ -90,7 +91,8 @@ extension RealmManager {
     
     /// 번호, 그룹, 순서, 완료, 이름 | 시간 알림, 시각, 요일, 날짜, 반복 | 위치 알림, 이름, 종류, 위도, 경도, 반경
     var storedTodos: [String] {
-        return TodoStorage(realmManager: self).getTodos().sorted { $0.todoId < $1.todoId }.map { todo in
+        let ids = RealmTodoRepository(realmManager: self).fetchTodos().map { $0.todoId }.sorted()
+        return ids.compactMap { find(Todo.self, id: $0) }.map { todo in
             [["todoId", "groupId", "order", "isComplete", "title"], ["isDateNoti", "date", "week", "day", "repeatType"],
              ["isLocationNoti", "locationName", "locationType", "latitude", "longitude", "radius"]]
                 .map { $0.map { text(todo[$0]) }.joined(separator: ", ") }.joined(separator: " | ")

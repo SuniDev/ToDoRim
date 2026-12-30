@@ -9,43 +9,33 @@ import Foundation
 
 class WriteGroupService {
     
-    let groupStorage: GroupStorage
+    let groupRepository: GroupRepository
     
-    init(groupStorage: GroupStorage) {
-        self.groupStorage = groupStorage
+    init(groupRepository: GroupRepository) {
+        self.groupRepository = groupRepository
     }
     
-    // Todo 데이터 초기 설정
-    func initializeGroupData(group: Group?) -> Group {
-        let writeGroup = Group()
-        
+    /// 작성 화면의 초기값. 수정할 그룹이 없으면 새 그룹을 만든다.
+    func initializeGroupData(group: TodoGroup?) -> TodoGroup {
         if let group {
-            writeGroup.groupId = group.groupId
-            writeGroup.order = group.order
-            writeGroup.title = group.title
-            writeGroup.appColorIndex = group.appColorIndex
-        } else {
-            writeGroup.groupId = groupStorage.getNextId()
-            writeGroup.order = groupStorage.getNextOrder()
-            writeGroup.appColorIndex = 0
+            return group
         }
-        
-        return writeGroup
+        var newGroup = TodoGroup()
+        newGroup.groupId = groupRepository.nextId()
+        newGroup.order = groupRepository.nextOrder()
+        newGroup.appColorIndex = 0
+        return newGroup
     }
     
-    func addGroup(_ group: Group, completion: (Bool) -> Void) {
-        completion(groupStorage.add(group))
+    func addGroup(_ group: TodoGroup) -> Bool {
+        return groupRepository.add(group)
     }
     
-    func updateGroup(_ group: Group, with newGroupData: Group, completion: @escaping (Bool) -> Void) {
-        groupStorage.update(with: group, writeGroup: newGroupData, completion: { isSuccess in
-            completion(isSuccess)
-        })
+    func updateGroup(_ group: TodoGroup) -> Bool {
+        return groupRepository.update(group)
     }
     
-    func deleteGroup(_ group: Group, completion: @escaping (Bool) -> Void) {
-        groupStorage.delete(with: group, completion: { isSuccess in
-            completion(isSuccess)
-        })
+    func deleteGroup(id: Int) -> Bool {
+        return groupRepository.delete(id: id)
     }
 }

@@ -140,8 +140,8 @@ extension HomeViewController {
     private func moveToAddGroup() {
         AnalyticsManager.shared.logEvent(.TAP_HOME_WRITE_GROUP)
         
-        guard let groupStorage = homeService?.groupStorage else { return }
-        let service = WriteGroupService(groupStorage: groupStorage)
+        guard let groupRepository = homeService?.groupRepository else { return }
+        let service = WriteGroupService(groupRepository: groupRepository)
         
         guard let viewController = UIStoryboard(name: "Group", bundle: nil).instantiateViewController(withIdentifier: "WriteGroupViewController") as? WriteGroupViewController else { return }
         
@@ -158,8 +158,8 @@ extension HomeViewController {
     }
     
     private func moveToGroupDetail(with group: Group) {
-        guard let groupStorage = homeService?.groupStorage, let todoStorage = homeService?.todoStorage else { return }
-        let service = GroupDetailService(groupStorage: groupStorage, todoStorage: todoStorage)
+        guard let groupRepository = homeService?.groupRepository, let todoRepository = homeService?.todoRepository else { return }
+        let service = GroupDetailService(groupRepository: groupRepository, todoRepository: todoRepository)
         
         guard let viewController = UIStoryboard(name: "Group", bundle: nil).instantiateViewController(withIdentifier: "GroupDetailViewController") as? GroupDetailViewController else { return }
         
