@@ -58,7 +58,7 @@
 ## 구조
 
 <p align="center">
-  <img src="docs/images/readme/architecture.png" width="100%" alt="Controller, Service, Storage, RealmManager 순서로 이어지고, Service는 NotificationManager를, RealmManager는 RealmFilePreparation을 사용하는 구조">
+  <img src="docs/images/readme/architecture.png" width="100%" alt="Controller, Service, Repository, RealmManager 순서로 이어지고, Service는 NotificationManager를, RealmManager는 RealmFilePreparation을 사용하는 구조">
 </p>
 
 <br/>
