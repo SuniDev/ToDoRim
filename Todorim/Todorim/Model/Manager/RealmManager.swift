@@ -7,6 +7,7 @@
 
 import Foundation
 
+import FirebaseCrashlytics
 import RealmSwift
 
 class RealmManager {
@@ -19,9 +20,13 @@ class RealmManager {
     }
     
     private let realm: Realm
+    private let recordError: (NSError) -> Void
     
     /// DB를 연다. 실패하면 파일을 그대로 둔 채 오류를 던진다.
-    init(preparation: RealmFilePreparation) throws {
+    /// - Parameter recordError: 저장에 실패했을 때 호출한다.
+    init(preparation: RealmFilePreparation,
+         recordError: @escaping (NSError) -> Void = { Crashlytics.crashlytics().record(error: $0) }) throws {
+        self.recordError = recordError
         try preparation.prepare()
         
         let config = Realm.Configuration(
@@ -136,61 +141,73 @@ class RealmManager {
     }
     // MARK: - End - Old Version: 삭제 예정
     
-    /// 객체의 값을 복사해 저장한다. 넘긴 객체는 DB와 연결되지 않으므로 저장한 뒤에도 자유롭게 바꿀 수 있다.
-    func add<T: Object>(_ object: T) -> Bool {
+    // MARK: - 저장
+    enum WriteOperation: Int {
+        case add = 1
+        case update
+        case delete
+    }
+    
+    static let writeErrorDomain = "com.adcapsule.ToDoRim.RealmWrite"
+    
+    /// 커밋까지 끝났을 때만 true를 돌려준다.
+    private func write(_ operation: WriteOperation, _ type: Object.Type, block: () -> Void) -> Bool {
         do {
-            try realm.write {
-                _ = realm.create(T.self, value: object, update: .error)
-            }
+            try realm.write(block)
             return true
-        } catch let error as NSError {
-            print("Failed to add object to Realm: \(error.localizedDescription)")
+        } catch {
+            // Realm은 커밋에 실패하면 트랜잭션을 연 채로 둔다. 취소하지 않으면 다음 저장에서 앱이 종료된다.
+            if realm.isInWriteTransaction {
+                realm.cancelWrite()
+            }
+            let cause = error as NSError
+            record(operation, type, cause: "\(cause.domain) \(cause.code)")
             return false
         }
     }
     
-    func delete<T: Object>(object: T, completion: @escaping (_ isSuccess: Bool, _ error: Error?) -> Void) {
-        // DB에 연결되지 않았거나 이미 지워진 객체를 지우려 하면 앱이 종료된다.
-        guard object.realm != nil, !object.isInvalidated else {
-            completion(false, nil)
-            return
-        }
-        do {
-            try realm.write {
-                realm.delete(object)
-                completion(true, nil)
-            }
-        } catch let error as NSError {
-            print("Failed to delete object from Realm: \(error.localizedDescription)")
-            completion(false, error)
+    /// 할 일 제목 같은 사용자 입력이 섞이지 않도록 작업, 종류, 원인 코드만 남긴다.
+    private func record(_ operation: WriteOperation, _ type: Object.Type, cause: String) {
+        recordError(NSError(domain: Self.writeErrorDomain, code: operation.rawValue, userInfo: [
+            "operation": "\(operation)",
+            "type": type.className(),
+            "cause": cause
+        ]))
+    }
+    
+    /// 객체의 값을 복사해 저장한다. 넘긴 객체는 DB와 연결되지 않으므로 저장한 뒤에도 자유롭게 바꿀 수 있다.
+    func add<T: Object>(_ object: T) -> Bool {
+        return write(.add, T.self) {
+            _ = realm.create(T.self, value: object, update: .error)
         }
     }
     
-    func delete<T: Object>(object: Results<T>, completion: @escaping (_ isSuccess: Bool, _ error: Error?) -> Void) {
-        do {
-            try realm.write {
-                realm.delete(object)
-                completion(true, nil)
-            }
-        } catch let error as NSError {
-            print("Failed to delete object from Realm: \(error.localizedDescription)")
-            completion(false, error)
+    func update<T: Object>(_ object: T, block: (T) -> Void) -> Bool {
+        return write(.update, T.self) {
+            block(object)
+        }
+    }
+    
+    func delete<T: Object>(_ object: T) -> Bool {
+        // DB에 연결되지 않았거나 이미 지워진 객체를 지우려 하면 앱이 종료된다.
+        guard object.realm != nil, !object.isInvalidated,
+              let key = T.primaryKey(), let stored = realm.object(ofType: T.self, forPrimaryKey: object[key]) else {
+            record(.delete, T.self, cause: "not in database")
+            return false
+        }
+        // 지우는 데 쓴 객체는 삭제가 취소되어도 DB와 연결이 끊긴다. 화면이 들고 있는 객체는 계속 쓸 수 있게 둔다.
+        return write(.delete, T.self) {
+            realm.delete(stored)
+        }
+    }
+    
+    func delete<T: Object>(_ objects: Results<T>) -> Bool {
+        return write(.delete, T.self) {
+            realm.delete(objects)
         }
     }
     
     func fetch<T: Object>(_ type: T.Type) -> Results<T>? {
         return realm.objects(type)
-    }
-    
-    func update(block: () -> Void, completion: @escaping (_ isSuccess: Bool, _ error: Error?) -> Void) {
-        do {
-            try realm.write {
-                block()
-                completion(true, nil)
-            }
-        } catch let error as NSError {
-            print("Failed to update object in Realm: \(error.localizedDescription)")
-            completion(false, error)
-        }
     }
 }

@@ -54,19 +54,16 @@ class GroupStorage {
     }
     
     func update(with group: Group, writeGroup: Group, completion: @escaping (_ isSuccess: Bool) -> Void) {
-        realmManager.update(block: {
+        let isSuccess = realmManager.update(group) { group in
             group.title = writeGroup.title
             group.appColorIndex = writeGroup.appColorIndex
             group.startColor = writeGroup.startColor
             group.endColor = writeGroup.endColor
-        }, completion: { isSuccess, _ in
-            completion(isSuccess)
-        })
+        }
+        completion(isSuccess)
     }
     
     func delete(with group: Group, completion: @escaping (Bool) -> Void) {
-        realmManager.delete(object: group) { isSuccess, _ in
-            completion(isSuccess)
-        }
+        completion(realmManager.delete(group))
     }
 }

@@ -61,7 +61,7 @@ class TodoStorage {
     }
     
     func update(with todo: Todo, writeTodo: Todo, completion: @escaping (_ isSuccess: Bool) -> Void) {
-        realmManager.update(block: {
+        let isSuccess = realmManager.update(todo) { todo in
             todo.groupId = writeTodo.groupId
             todo.title = writeTodo.title
             todo.isDateNoti = writeTodo.isDateNoti
@@ -75,30 +75,21 @@ class TodoStorage {
             todo.latitude = writeTodo.latitude
             todo.longitude = writeTodo.longitude
             todo.radius = writeTodo.radius
-        }, completion: { isSuccess, _ in
-            completion(isSuccess)
-        })
+        }
+        completion(isSuccess)
     }
     
     func updateComplete(with todo: Todo, isComplete: Bool, completion: @escaping (Bool) -> Void) {
-        realmManager.update(block: {
-            todo.isComplete = isComplete
-        }, completion: { isSuccess, _ in
-            completion(isSuccess)
-        })
+        completion(realmManager.update(todo) { $0.isComplete = isComplete })
     }
     
     func deleteTodo(with todo: Todo, completion: @escaping (Bool) -> Void) {
-        realmManager.delete(object: todo) { isSuccess, _ in
-            completion(isSuccess)
-        }
+        completion(realmManager.delete(todo))
     }
     
     func deleteTodos(groupId: Int, completion: @escaping (Bool) -> Void) {
         if let todos = realmManager.fetch(Todo.self)?.filter("groupId == %@", groupId) {
-            realmManager.delete(object: todos) { isSuccess, _ in
-                completion(isSuccess)
-            }
+            completion(realmManager.delete(todos))
         } else {
             completion(false)
         }

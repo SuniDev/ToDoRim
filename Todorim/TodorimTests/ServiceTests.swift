@@ -167,6 +167,100 @@ final class ServiceTests: XCTestCase {
         XCTAssertEqual(viewController.percentLabel.text, "12 %")
     }
     
+    // MARK: - 저장 실패
+    /// DB 파일이 커져야만 저장할 수 있는 제목
+    private let hugeTitle = String(repeating: "가", count: 300_000)
+    
+    func testFailedWriteIsReportedOnceAndNextWriteWorks() throws {
+        try open(.live114)
+        let service = WriteTodoService(groupStoreage: groupStorage, todoStorage: todoStorage, notificationManager: notificationManager)
+        let original = manager.storedTodos
+        let edited = service.initializeTodoData(todo: try todo(1), group: nil, groups: [])
+        edited.title = hugeTitle
+        let added = service.initializeTodoData(todo: nil, group: groupStorage.getGroup(id: 0), groups: [])
+        added.title = hugeTitle
+        added.isDateNoti = true
+        added.date = Date()
+        
+        let todo = try todo(1)
+        var results: [Bool] = []
+        try database.withoutFreeSpace {
+            service.updateTodo(with: todo, updateTodo: edited) { results.append($0) }
+            results.append(service.addTodo(added))
+        }
+        XCTAssertEqual(results, [false, false])
+        XCTAssertEqual(manager.storedTodos, original)
+        XCTAssertEqual(center.identifiers, [], "저장하지 못한 내용으로 알림을 바꾸지 않는다.")
+        
+        XCTAssertEqual(database.recordedErrors.map { $0.domain }, [RealmManager.writeErrorDomain, RealmManager.writeErrorDomain])
+        XCTAssertEqual(database.recordedErrors.map { $0.code }, [2, 1])
+        for error in database.recordedErrors {
+            XCTAssertEqual(error.userInfo["type"] as? String, "Todo")
+            XCTAssertEqual(error.userInfo.keys.sorted(), ["cause", "operation", "type"])
+            XCTAssertFalse("\(error)".contains("가가"), "사용자가 입력한 내용은 보내지 않는다.")
+        }
+        
+        // 1.1.4에서는 여기서 앱이 종료되었다.
+        service.updateTodo(with: todo, updateTodo: edited) { results.append($0) }
+        XCTAssertEqual(results, [false, false, true])
+        XCTAssertEqual(try self.todo(1).title, hugeTitle)
+        XCTAssertEqual(center.identifiers, ["dateNotification1"])
+    }
+    
+    /// 삭제에 실패하면 화면에는 그 할 일과 그룹이 그대로 남아 있다. 다시 눌러도 앱이 종료되지 않아야 한다.
+    func testObjectsStayUsableAfterFailedDelete() throws {
+        try open(.live114)
+        let todo = try todo(1)
+        let group = try XCTUnwrap(groupStorage.getGroup(id: 7))
+        let detail = GroupDetailService(groupStorage: groupStorage, todoStorage: todoStorage, notificationManager: notificationManager)
+        var results: [Bool] = []
+        try database.withoutFreeSpace {
+            // 파일 안의 빈 공간을 큰 것부터 작은 것까지 채워 삭제도 할 수 없게 한다.
+            var id = 1_000
+            for length in [10_000, 1_000, 100, 10, 1] {
+                var isAdded = true
+                while isAdded {
+                    id += 1
+                    let todo = Todo()
+                    todo.todoId = id
+                    todo.title = String(repeating: "a", count: length)
+                    let group = Group()
+                    group.groupId = id
+                    group.title = todo.title
+                    let isTodoAdded = todoStorage.add(todo)
+                    isAdded = groupStorage.add(group) || isTodoAdded
+                }
+            }
+            detail.deleteTodo(todo: todo) { results.append($0) }
+            groupStorage.delete(with: group) { results.append($0) }
+        }
+        XCTAssertEqual(results, [false, false])
+        
+        detail.completeTodo(todo: todo, isComplete: true) { results.append($0) }
+        groupStorage.delete(with: group) { results.append($0) }
+        XCTAssertEqual(results, [false, false, true, true])
+        XCTAssertTrue(try self.todo(1).isComplete)
+        XCTAssertNil(groupStorage.getGroup(id: 7))
+    }
+    
+    func testResultIsReportedAfterCommit() throws {
+        try open(.live114)
+        let realm = try XCTUnwrap(try todo(1).value(forKey: "realm") as? NSObject)
+        var isCommitted: [Bool] = []
+        let check: (Bool) -> Void = { isSuccess in
+            isCommitted.append(isSuccess && realm.value(forKey: "inWriteTransaction") as? Bool == false)
+        }
+        let group = try XCTUnwrap(groupStorage.getGroup(id: 7))
+        groupStorage.update(with: group, writeGroup: WriteGroupService(groupStorage: groupStorage).initializeGroupData(group: group), completion: check)
+        todoStorage.update(with: try todo(1), writeTodo: Todo(), completion: check)
+        todoStorage.updateComplete(with: try todo(2), isComplete: true, completion: check)
+        todoStorage.deleteTodo(with: try todo(2), completion: check)
+        todoStorage.deleteTodos(groupId: 7, completion: check)
+        groupStorage.delete(with: group, completion: check)
+        XCTAssertEqual(isCommitted, Array(repeating: true, count: 6))
+        XCTAssertEqual(database.recordedErrors, [])
+    }
+    
     // MARK: - 그룹 삭제
     func testDeletingGroupLeavesNoTodosEvenIfAppIsKilled() throws {
         try open(.live114)
@@ -214,6 +308,7 @@ final class ServiceTests: XCTestCase {
         var isSuccess: Bool?
         groupStorage.delete(with: Group()) { isSuccess = $0 }
         XCTAssertEqual(isSuccess, false)
+        XCTAssertEqual(database.recordedErrors.map { $0.userInfo["cause"] as? String }, ["not in database"])
     }
     
     // MARK: - 첫 실행
