@@ -75,8 +75,8 @@ class IntroViewController: BaseViewController {
     
     // MARK: - Navigation
     func moveToHome() {
-        guard let groupStorage = initService?.groupStorage, let todoStorage = initService?.todoStorage else { return }
-        let service = HomeService(groupStorage: groupStorage, todoStorage: todoStorage)
+        guard let groupRepository = initService?.groupRepository, let todoRepository = initService?.todoRepository else { return }
+        let service = HomeService(groupRepository: groupRepository, todoRepository: todoRepository)
         
         performUIUpdatesOnMain {
             guard let viewController = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "HomeViewController") as? HomeViewController else { return }

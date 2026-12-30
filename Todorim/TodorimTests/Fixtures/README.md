@@ -8,5 +8,9 @@
 | `v101.realm` | v1.0.1 모델 + 2019년 Realm 4.3.0 | 9 | 1 |
 | `live113_from_v101.realm` | v1.0.1 데이터를 앱스토어 1.1.3 코드로 연 결과 | 24 | 3 |
 | `live113_fresh.realm` | 앱스토어 1.1.3 코드를 새로 설치해 실행한 결과 | 24 | 3 |
+| `live114.realm` | `live113_from_v101.realm`을 앱스토어 1.1.4 코드로 열어 추가·수정·완료·삭제한 결과 | 24 | 3 |
+| `abnormal.realm` | 앱스토어 1.1.4 코드로 컬럼에 비정상 값을 직접 넣은 결과 (그룹 없는 할 일, 요일 0, 날짜 0·32, 모르는 문자열 등) | 24 | 3 |
 
 `make_v1_fixtures.m`은 v1 파일 두 개를 만든 코드입니다.
+
+`make_v114_fixtures.swift`는 `live114.realm`과 `abnormal.realm`을 만든 코드입니다.

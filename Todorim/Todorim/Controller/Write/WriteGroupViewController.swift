@@ -10,9 +10,9 @@ import Hero
 import GoogleMobileAds
 
 protocol WriteGroupViewControllerDelegate: AnyObject {
-    func completeWriteGroup(group: Group)
-    func completeEditGroup(group: Group)
-    func deleteGroup(groupId: Int)
+    func completeWriteGroup(group: TodoGroup)
+    func completeEditGroup(group: TodoGroup)
+    func completeDeleteGroup()
 }
 
 class WriteGroupViewController: BaseViewController {
@@ -23,8 +23,8 @@ class WriteGroupViewController: BaseViewController {
     // MARK: - Data
     weak var delegate: WriteGroupViewControllerDelegate?
     
-    var group: Group?
-    var writeGroup: Group = Group()
+    var group: TodoGroup?
+    var writeGroup = TodoGroup()
     var selectedColorIndex: Int = 0
     var interstitial: GADInterstitialAd?
     private var isSaved = false     // 저장은 한 번만 한다.
@@ -71,14 +71,11 @@ class WriteGroupViewController: BaseViewController {
             writeGroup.title = textfield?.text ?? ""
             writeGroup.appColorIndex = selectedColorIndex
             
-            writeGroupService?.addGroup(writeGroup) { [weak self] isSuccess in
-                guard let self else { return }
-                if isSuccess {
-                    self.isSaved = true
-                    self.showInterstitialAd()
-                } else {
-                    Alert.showError(self, title: "그룹 추가")
-                }
+            if writeGroupService?.addGroup(writeGroup) == true {
+                isSaved = true
+                showInterstitialAd()
+            } else {
+                Alert.showError(self, title: "그룹 추가")
             }
         } else {
             Alert.showDone(
@@ -90,18 +87,15 @@ class WriteGroupViewController: BaseViewController {
     
     @IBAction private func tappedEditButton(_ sender: UIButton) {
         guard !isSaved else { return }
-        if isValidData(), let group {
+        if isValidData() {
             writeGroup.title = textfield?.text ?? ""
             writeGroup.appColorIndex = selectedColorIndex
             
-            writeGroupService?.updateGroup(group, with: writeGroup) { [weak self] isSuccess in
-                guard let self else { return }
-                if isSuccess {
-                    self.isSaved = true
-                    self.showInterstitialAd()
-                } else {
-                    Alert.showError(self, title: "그룹 수정")
-                }
+            if writeGroupService?.updateGroup(writeGroup) == true {
+                isSaved = true
+                showInterstitialAd()
+            } else {
+                Alert.showError(self, title: "그룹 수정")
             }
         } else {
             Alert.showDone(
@@ -119,14 +113,10 @@ class WriteGroupViewController: BaseViewController {
         )
         let deleteAction = UIAlertAction(title: L10n.Alert.Button.delete, style: .destructive) { [weak self] _ in
             guard let self, let group else { return }
-            let id: Int = group.groupId
-            self.writeGroupService?.deleteGroup(group) { [weak self] isSuccess in
-                guard let self else { return }
-                if isSuccess {
-                    self.delegate?.deleteGroup(groupId: id)
-                } else {
-                    Alert.showError(self, title: "그룹 삭제")
-                }
+            if self.writeGroupService?.deleteGroup(id: group.groupId) == true {
+                self.delegate?.completeDeleteGroup()
+            } else {
+                Alert.showError(self, title: "그룹 삭제")
             }
         }
         let cancelAction = UIAlertAction(title: L10n.Alert.Button.cancel, style: .cancel)
@@ -153,7 +143,7 @@ class WriteGroupViewController: BaseViewController {
     }
     
     override func fetchData() {
-        writeGroup = writeGroupService?.initializeGroupData(group: group) ?? Group()
+        writeGroup = writeGroupService?.initializeGroupData(group: group) ?? TodoGroup()
         selectedColorIndex = writeGroup.appColorIndex
         
         if isNew {

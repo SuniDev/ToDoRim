@@ -9,13 +9,13 @@ import Foundation
 
 class InitializationService {
     
-    let groupStorage: GroupStorage
-    let todoStorage: TodoStorage
+    let groupRepository: GroupRepository
+    let todoRepository: TodoRepository
     private let notificationManager: NotificationManager
     
-    init(groupStorage: GroupStorage, todoStorage: TodoStorage, notificationManager: NotificationManager = .shared) {
-        self.groupStorage = groupStorage
-        self.todoStorage = todoStorage
+    init(groupRepository: GroupRepository, todoRepository: TodoRepository, notificationManager: NotificationManager = .shared) {
+        self.groupRepository = groupRepository
+        self.todoRepository = todoRepository
         self.notificationManager = notificationManager
     }
     
@@ -26,9 +26,9 @@ class InitializationService {
             let isInit = UserDefaultStorage.getObject(forKey: .isInit) as? Bool ?? true            
             if isInit {
                 // 초기 그룹과 할일 데이터를 추가 (이미 데이터가 있으면 건드리지 않는다)
-                if groupStorage.getGroups().isEmpty && todoStorage.getTodos().isEmpty {
-                    groupStorage.add(getInitGroup())
-                    todoStorage.add(getInitTodo())
+                if groupRepository.fetchGroups().isEmpty && todoRepository.fetchTodos().isEmpty {
+                    _ = groupRepository.add(getInitGroup())
+                    _ = todoRepository.add(getInitTodo())
                 }
                 UserDefaultStorage.set(false, forKey: .isInit)
             }
@@ -42,10 +42,10 @@ class InitializationService {
     private func migrateLegacyNotifications() {
         guard UserDefaultStorage.getObject(forKey: .isLegacyNotiMigrated) as? Bool != true else { return }
         
-        notificationManager.migrateLegacyNotifications(fetchTodos: { [groupStorage, todoStorage] in
+        notificationManager.migrateLegacyNotifications(fetchTodos: { [groupRepository, todoRepository] in
             // 그룹이 지워져 화면에 보이지 않는 할 일의 알림은 옮기지 않는다.
-            let groupIds = Set(groupStorage.getGroups().map { $0.groupId })
-            return todoStorage.getTodos().filter { groupIds.contains($0.groupId) }
+            let groupIds = Set(groupRepository.fetchGroups().map { $0.groupId })
+            return todoRepository.fetchTodos().filter { groupIds.contains($0.groupId) }
         }, completion: { isSuccess in
             if isSuccess {
                 UserDefaultStorage.set(true, forKey: .isLegacyNotiMigrated)
@@ -53,15 +53,15 @@ class InitializationService {
         })
     }
     
-    private func getInitGroup() -> Group {
-        let group = Group()
+    private func getInitGroup() -> TodoGroup {
+        var group = TodoGroup()
         group.title = L10n.Group.Init.title
         group.appColorIndex = 1
         return group
     }
     
-    private func getInitTodo() -> Todo {
-        let todo = Todo()
+    private func getInitTodo() -> TodoItem {
+        var todo = TodoItem()
         todo.title = L10n.Todo.Init.title
         return todo
     }

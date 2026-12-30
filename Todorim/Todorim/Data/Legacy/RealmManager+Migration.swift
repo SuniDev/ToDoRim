@@ -1,56 +1,16 @@
 //
-//  RealmManager.swift
+//  RealmManager+Migration.swift
 //  Todorim
-//
-//  Created by suni on 8/12/24.
 //
 
 import Foundation
 
 import RealmSwift
 
-class RealmManager {
-    
-    /// 기존 사용자의 DB와 맞춰져 있는 값. 저장하는 항목을 바꾸지 않는 한 올리지 않는다.
-    static let schemaVersion: UInt64 = 3
-    /// 기존 사용자와 같은 Realm 기본 위치(Documents/default.realm)
-    static var fileURL: URL? {
-        return Realm.Configuration.defaultConfiguration.fileURL
-    }
-    
-    private let realm: Realm
-    
-    /// DB를 연다. 실패하면 파일을 그대로 둔 채 오류를 던진다.
-    init(preparation: RealmFilePreparation) throws {
-        try preparation.prepare()
-        
-        let config = Realm.Configuration(
-            fileURL: preparation.fileURL,
-            schemaVersion: RealmManager.schemaVersion,
-            migrationBlock: { migration, oldSchemaVersion in
-                RealmManager.performMigration(migration: migration, oldSchemaVersion: oldSchemaVersion)
-            }
-        )
-        realm = try Realm(configuration: config)
-    }
-    
-    private static var opened: RealmManager?
-    
-    /// 앱이 쓰는 DB를 연다. 한 번 열면 같은 객체를 돌려주고, 실패하면 다시 호출할 수 있다.
-    static func open() throws -> RealmManager {
-        if let opened {
-            return opened
-        }
-        guard let fileURL else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        let realmManager = try RealmManager(preparation: RealmFilePreparation(fileURL: fileURL))
-        opened = realmManager
-        return realmManager
-    }
-    
-    // MARK: - Start - Old Version: 삭제 예정
-    private static func performMigration(migration: Migration, oldSchemaVersion: UInt64) {
+/// 2019년 v1(스키마 0, 1)의 데이터를 현재 구조로 옮긴다.
+/// 지우면 v1에서 바로 업데이트하는 사용자의 할 일이 사라지므로, 오래된 코드라도 지우지 않는다.
+extension RealmManager {
+    static func performMigration(migration: Migration, oldSchemaVersion: UInt64) {
         if oldSchemaVersion < 1 {
             migrateFromV100(migration: migration)
         } else if oldSchemaVersion < 3 {
@@ -132,65 +92,6 @@ class RealmManager {
             newObject["appColorIndex"] = colorIndex
             newObject["startColorHax"] = GroupColor.getStart(index: colorIndex).toHexString()
             newObject["endColorHax"] = GroupColor.getEnd(index: colorIndex).toHexString()
-        }
-    }
-    // MARK: - End - Old Version: 삭제 예정
-    
-    /// 객체의 값을 복사해 저장한다. 넘긴 객체는 DB와 연결되지 않으므로 저장한 뒤에도 자유롭게 바꿀 수 있다.
-    func add<T: Object>(_ object: T) -> Bool {
-        do {
-            try realm.write {
-                _ = realm.create(T.self, value: object, update: .error)
-            }
-            return true
-        } catch let error as NSError {
-            print("Failed to add object to Realm: \(error.localizedDescription)")
-            return false
-        }
-    }
-    
-    func delete<T: Object>(object: T, completion: @escaping (_ isSuccess: Bool, _ error: Error?) -> Void) {
-        // DB에 연결되지 않았거나 이미 지워진 객체를 지우려 하면 앱이 종료된다.
-        guard object.realm != nil, !object.isInvalidated else {
-            completion(false, nil)
-            return
-        }
-        do {
-            try realm.write {
-                realm.delete(object)
-                completion(true, nil)
-            }
-        } catch let error as NSError {
-            print("Failed to delete object from Realm: \(error.localizedDescription)")
-            completion(false, error)
-        }
-    }
-    
-    func delete<T: Object>(object: Results<T>, completion: @escaping (_ isSuccess: Bool, _ error: Error?) -> Void) {
-        do {
-            try realm.write {
-                realm.delete(object)
-                completion(true, nil)
-            }
-        } catch let error as NSError {
-            print("Failed to delete object from Realm: \(error.localizedDescription)")
-            completion(false, error)
-        }
-    }
-    
-    func fetch<T: Object>(_ type: T.Type) -> Results<T>? {
-        return realm.objects(type)
-    }
-    
-    func update(block: () -> Void, completion: @escaping (_ isSuccess: Bool, _ error: Error?) -> Void) {
-        do {
-            try realm.write {
-                block()
-                completion(true, nil)
-            }
-        } catch let error as NSError {
-            print("Failed to update object in Realm: \(error.localizedDescription)")
-            completion(false, error)
         }
     }
 }

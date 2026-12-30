@@ -15,6 +15,8 @@ enum Fixture: String {
     case v101
     case live113FromV101 = "live113_from_v101"
     case live113Fresh = "live113_fresh"
+    case live114
+    case abnormal
     
     var url: URL {
         return Bundle(for: TestDatabase.self).bundleURL.appendingPathComponent("Fixtures/\(rawValue).realm")
@@ -26,6 +28,8 @@ final class TestDatabase {
     let directory: URL
     var fileURL: URL { return directory.appendingPathComponent("default.realm") }
     var backupDirectory: URL { return directory.appendingPathComponent("RealmBackup") }
+    /// 저장에 실패해 Crashlytics로 보내려던 오류
+    private(set) var recordedErrors: [NSError] = []
     var backupNames: [String] {
         return ((try? FileManager.default.contentsOfDirectory(atPath: backupDirectory.path)) ?? []).sorted()
     }
@@ -43,7 +47,56 @@ final class TestDatabase {
     }
     
     func open(appVersion: String = "9.9.9") throws -> RealmManager {
-        return try RealmManager(preparation: RealmFilePreparation(fileURL: fileURL, backupDirectory: backupDirectory, appVersion: appVersion))
+        return try RealmManager(preparation: RealmFilePreparation(fileURL: fileURL, backupDirectory: backupDirectory, appVersion: appVersion),
+                                recordError: { [weak self] in self?.recordedErrors.append($0) })
+    }
+    
+    /// 저장 공간이 부족할 때처럼 DB 파일이 더 커질 수 없는 상태에서 실행한다.
+    func withoutFreeSpace(_ body: () -> Void) throws {
+        signal(SIGXFSZ, SIG_IGN) // 한도를 넘겨 쓰면 앱을 종료하는 대신 오류를 돌려주게 한다.
+        var original = rlimit()
+        getrlimit(RLIMIT_FSIZE, &original)
+        var limited = original
+        limited.rlim_cur = rlim_t(try Data(contentsOf: fileURL).count)
+        setrlimit(RLIMIT_FSIZE, &limited)
+        defer { setrlimit(RLIMIT_FSIZE, &original) }
+        body()
+    }
+}
+
+/// 서비스나 화면의 해석을 거치지 않고 DB에 저장된 값을 그대로 읽는다. 한 줄이 그룹 또는 할 일 하나이다.
+extension RealmManager {
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "Asia/Seoul")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter
+    }()
+    
+    private func text(_ value: Any?) -> String {
+        guard let value else { return "-" }
+        return (value as? Date).map { Self.dateFormatter.string(from: $0) } ?? "\(value)"
+    }
+    
+    /// 번호, 순서, 이름 | 색 번호, 시작 색, 끝 색
+    var storedGroups: [String] {
+        let ids = RealmGroupRepository(realmManager: self).fetchGroups().map { $0.groupId }.sorted()
+        return ids.compactMap { find(Group.self, id: $0) }.map { group in
+            [["groupId", "order", "title"], ["appColorIndex", "startColorHax", "endColorHax"]]
+                .map { $0.map { text(group[$0]) }.joined(separator: ", ") }.joined(separator: " | ")
+        }
+    }
+    
+    /// 번호, 그룹, 순서, 완료, 이름 | 시간 알림, 시각, 요일, 날짜, 반복 | 위치 알림, 이름, 종류, 위도, 경도, 반경
+    var storedTodos: [String] {
+        let ids = RealmTodoRepository(realmManager: self).fetchTodos().map { $0.todoId }.sorted()
+        return ids.compactMap { find(Todo.self, id: $0) }.map { todo in
+            [["todoId", "groupId", "order", "isComplete", "title"], ["isDateNoti", "date", "week", "day", "repeatType"],
+             ["isLocationNoti", "locationName", "locationType", "latitude", "longitude", "radius"]]
+                .map { $0.map { text(todo[$0]) }.joined(separator: ", ") }.joined(separator: " | ")
+        }
     }
 }
 

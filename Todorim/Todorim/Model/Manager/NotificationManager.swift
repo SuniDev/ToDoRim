@@ -44,7 +44,7 @@ class NotificationManager {
         return "locationNotification\(id)"
     }
 
-    private func makeDateRequest(with todo: Todo) -> UNNotificationRequest? {
+    private func makeDateRequest(with todo: TodoItem) -> UNNotificationRequest? {
         guard let date = todo.date else { return nil }
 
         let content = UNMutableNotificationContent()
@@ -76,7 +76,7 @@ class NotificationManager {
                                      content: content, trigger: trigger)
     }
 
-    private func makeLocationRequest(with todo: Todo) -> UNNotificationRequest {
+    private func makeLocationRequest(with todo: TodoItem) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = todo.title
         content.sound = .default
@@ -113,7 +113,7 @@ class NotificationManager {
         })
     }
 
-    func update(with todo: Todo) {
+    func update(with todo: TodoItem) {
         // 완료한 할 일은 내용을 수정해도 알림을 다시 켜지 않는다.
         guard !todo.isComplete else {
             remove(id: todo.todoId)
@@ -192,7 +192,7 @@ extension NotificationManager {
     /// - 알림 권한이 없으면 아무것도 바꾸지 않는다. 권한 없이 등록하면 iOS가 오류 없이 버리기 때문이다.
     ///
     /// - Parameter completion: 메인 스레드에서 호출된다. 모두 옮겼으면 true.
-    func migrateLegacyNotifications(fetchTodos: @escaping () -> [Todo], completion: @escaping (Bool) -> Void) {
+    func migrateLegacyNotifications(fetchTodos: @escaping () -> [TodoItem], completion: @escaping (Bool) -> Void) {
         center.getIsAuthorized { [center] isAuthorized in
             guard isAuthorized else {
                 DispatchQueue.main.async { completion(false) }
@@ -206,7 +206,7 @@ extension NotificationManager {
         }
     }
     
-    private func migrate(_ legacies: [LegacyIdentifier], fetchTodos: @escaping () -> [Todo], completion: @escaping (Bool) -> Void) {
+    private func migrate(_ legacies: [LegacyIdentifier], fetchTodos: @escaping () -> [TodoItem], completion: @escaping (Bool) -> Void) {
         var unnecessary = Set(legacies.map { $0.rawValue })
         var replacements: [Replacement] = []
         
@@ -236,7 +236,7 @@ extension NotificationManager {
     private static let maximumPendingCount = 64
     
     /// 예약할 수 있는 알림 수를 넘지 않도록 하나씩 바꾼다.
-    private func replace(_ replacements: ArraySlice<Replacement>, fetchTodos: @escaping () -> [Todo],
+    private func replace(_ replacements: ArraySlice<Replacement>, fetchTodos: @escaping () -> [TodoItem],
                          isSuccess: Bool, completion: @escaping (Bool) -> Void) {
         guard let replacement = replacements.first else {
             completion(isSuccess)
@@ -252,7 +252,7 @@ extension NotificationManager {
     }
     
     /// 그사이 사용자가 할 일을 수정·완료·삭제할 수 있으므로, 등록 직전의 할 일로 요청을 만든다.
-    private func replace(_ replacement: Replacement, pendingRequests: [UNNotificationRequest], fetchTodos: @escaping () -> [Todo],
+    private func replace(_ replacement: Replacement, pendingRequests: [UNNotificationRequest], fetchTodos: @escaping () -> [TodoItem],
                          completion: @escaping (Bool) -> Void) {
         guard let todo = fetchTodos().first(where: { $0.todoId == replacement.todoId }),
               let request = makeReplacementRequest(replacement.kind, todo: todo) else {
@@ -285,7 +285,7 @@ extension NotificationManager {
     }
     
     /// 실제로 울릴 수 있는 알림일 때만 돌려준다.
-    private func makeReplacementRequest(_ kind: LegacyIdentifier.Kind, todo: Todo) -> UNNotificationRequest? {
+    private func makeReplacementRequest(_ kind: LegacyIdentifier.Kind, todo: TodoItem) -> UNNotificationRequest? {
         guard !todo.isComplete, isOn(kind, todo: todo) else { return nil }
         switch kind {
         case .date:
@@ -297,11 +297,11 @@ extension NotificationManager {
         }
     }
     
-    private func isOn(_ kind: LegacyIdentifier.Kind, todo: Todo) -> Bool {
+    private func isOn(_ kind: LegacyIdentifier.Kind, todo: TodoItem) -> Bool {
         return kind == .date ? todo.isDateNoti : todo.isLocationNoti
     }
     
-    private func hasV1Value(_ kind: LegacyIdentifier.Kind, todo: Todo) -> Bool {
+    private func hasV1Value(_ kind: LegacyIdentifier.Kind, todo: TodoItem) -> Bool {
         return kind == .date ? todo.hasV1RepeatType : todo.hasV1LocationType
     }
 }

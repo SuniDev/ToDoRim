@@ -11,8 +11,8 @@ import Hero
 import GoogleMobileAds
 
 protocol WriteTodoViewControllerDelegate: AnyObject {
-    func completeEditTodo(todo: Todo)
-    func completeWriteTodo(todo: Todo)
+    func completeEditTodo(todo: TodoItem)
+    func completeWriteTodo(todo: TodoItem)
 }
 
 class WriteTodoViewController: BaseViewController {
@@ -21,10 +21,10 @@ class WriteTodoViewController: BaseViewController {
     private var writeTodoService: WriteTodoService?
     
     // MARK: - Data
-    var todo: Todo?
-    var group: Group?
-    var writeTodo: Todo = Todo()
-    var groups: [Group] = []
+    var todo: TodoItem?
+    var group: TodoGroup?
+    var writeTodo = TodoItem()
+    var groups: [TodoGroup] = []
     var isNew: Bool {
         return todo == nil
     }
@@ -145,7 +145,7 @@ class WriteTodoViewController: BaseViewController {
     
     override func fetchData() {
         guard let writeTodoService = writeTodoService else { return }
-        writeTodo = writeTodoService.initializeTodoData(todo: todo, group: group, groups: groups)
+        writeTodo = writeTodoService.initializeTodoData(todo: todo, group: group)
         groups = writeTodoService.getGroups()
         
         if let todo {
@@ -224,7 +224,7 @@ class WriteTodoViewController: BaseViewController {
     }
     
     private func configureDateNotiUI() {
-        selectRepeat(type: writeTodo.repeatNotiType)
+        updateRepeatUI(type: writeTodo.repeatNotiType)
         
         performUIUpdatesOnMain {
             // Configure Time
@@ -427,30 +427,43 @@ extension WriteTodoViewController: GADFullScreenContentDelegate {
 
 // MARK: - Notification 관련 로직
 extension WriteTodoViewController {
+    /// 권한 응답은 백그라운드 스레드로 온다. 입력값은 메인 스레드에서만 바꿔야 그사이 고친 다른 값이 사라지지 않는다.
+    private func requestNotificationAuthorization(completion: @escaping (Bool) -> Void) {
+        writeTodoService?.requestNotificationAuthorization { didAllow in
+            DispatchQueue.main.async {
+                completion(didAllow)
+            }
+        }
+    }
+    
+    private func showNotificationPermissionAlert() {
+        AnalyticsManager.shared.logEvent(.ALERT_REQUEST_PERMISSION_PUSH)
+        Alert.showCancelAndDone(
+            self,
+            title: L10n.Alert.AuthNoti.title,
+            message: L10n.Alert.AuthNoti.message,
+            cancelTitle: L10n.Alert.Button.moveSetting,
+            cancelHandler: {
+                Utils.moveAppSetting()
+            })
+    }
+    
     private func handleDateNotificationChange(_ isOn: Bool) {
         if isOn {
             AnalyticsManager.shared.logEvent(.TAP_DATE_NOTI_ON)
-            writeTodoService?.requestNotificationAuthorization { [weak self] didAllow in
-                guard let self = self else { return }
+            requestNotificationAuthorization { [weak self] didAllow in
+                guard let self else { return }
                 if didAllow {
                     self.writeTodo.isDateNoti = true
                 } else {
-                    AnalyticsManager.shared.logEvent(.ALERT_REQUEST_PERMISSION_PUSH)
-                    Alert.showCancelAndDone(
-                        self,
-                        title: L10n.Alert.AuthNoti.title,
-                        message: L10n.Alert.AuthNoti.message,
-                        cancelTitle: L10n.Alert.Button.moveSetting,
-                        cancelHandler: {
-                            Utils.moveAppSetting()
-                        })
-                    self.writeTodoService?.resetDateNotificationSettings(for: self.writeTodo)
+                    self.showNotificationPermissionAlert()
+                    self.writeTodo.resetDateNotification()
                 }
                 self.configureDateNotiUI()
             }
         } else {
             AnalyticsManager.shared.logEvent(.TAP_DATE_NOTI_OFF)
-            writeTodoService?.resetDateNotificationSettings(for: writeTodo)
+            writeTodo.resetDateNotification()
             configureDateNotiUI()
         }
     }
@@ -458,27 +471,19 @@ extension WriteTodoViewController {
     private func handleLocationNotificationChange(_ isOn: Bool) {
         if isOn {
             AnalyticsManager.shared.logEvent(.TAP_LOCATION_NOTI_ON)
-            writeTodoService?.requestNotificationAuthorization { [weak self] didAllow in
-                guard let self = self else { return }
+            requestNotificationAuthorization { [weak self] didAllow in
+                guard let self else { return }
                 if didAllow {
                     self.writeTodo.isLocationNoti = true
                 } else {
-                    AnalyticsManager.shared.logEvent(.ALERT_REQUEST_PERMISSION_PUSH)
-                    Alert.showCancelAndDone(
-                        self,
-                        title: L10n.Alert.AuthNoti.title,
-                        message: L10n.Alert.AuthNoti.message,
-                        cancelTitle: L10n.Alert.Button.moveSetting,
-                        cancelHandler: {
-                            Utils.moveAppSetting()
-                        })
-                    self.writeTodoService?.resetLocationNotificationSettings(for: self.writeTodo)
+                    self.showNotificationPermissionAlert()
+                    self.writeTodo.resetLocationNotification()
                 }
                 self.configureLocationNotiUI()
             }
         } else {
             AnalyticsManager.shared.logEvent(.TAP_LOCATION_NOTI_OFF)
-            writeTodoService?.resetLocationNotificationSettings(for: writeTodo)
+            writeTodo.resetLocationNotification()
             configureLocationNotiUI()
         }
     }
@@ -501,28 +506,22 @@ extension WriteTodoViewController {
     private func handleCompleteAction() {
         guard !isSaved else { return }
         if checkValidData() {
-            if let todo = self.todo {
-                writeTodoService?.updateTodo(with: todo, updateTodo: writeTodo) { [weak self] isSuccess in
-                    guard let self = self else { return }
-                    if isSuccess {
-                        self.isSaved = true
-                        self.showInterstitialAd()
-                    } else {
-                        Alert.showError(self, title: "할 일 수정")
-                    }
-                }
-            } else if writeTodoService?.addTodo(writeTodo) == true {
+            let isSuccess = isNew ? writeTodoService?.addTodo(writeTodo) : writeTodoService?.updateTodo(writeTodo)
+            if isSuccess == true {
                 isSaved = true
                 showInterstitialAd()
             } else {
-                Alert.showError(self, title: "할 일 추가")
+                Alert.showError(self, title: isNew ? "할 일 추가" : "할 일 수정")
             }
         }
     }
     
     private func selectRepeat(type: RepeatNotificationType) {
         writeTodo.repeatNotiType = type
-        
+        updateRepeatUI(type: type)
+    }
+    
+    private func updateRepeatUI(type: RepeatNotificationType) {
         performUIUpdatesOnMain {
             self.dateTextField.isHidden = type != .none
             self.dailyTextField.isHidden = type != .daily

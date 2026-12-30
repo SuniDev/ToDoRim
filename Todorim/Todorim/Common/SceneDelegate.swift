@@ -34,12 +34,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     private func makeIntroViewController(realmManager: RealmManager) -> UIViewController? {
-        // GroupStorage와 TodoStorage 생성
-        let groupStorage = GroupStorage(realmManager: realmManager)
-        let todoStorage = TodoStorage(realmManager: realmManager)
+        // Repository 생성
+        let groupRepository = RealmGroupRepository(realmManager: realmManager)
+        let todoRepository = RealmTodoRepository(realmManager: realmManager)
         
         // InitializationService 생성
-        let initService = InitializationService(groupStorage: groupStorage, todoStorage: todoStorage)
+        let initService = InitializationService(groupRepository: groupRepository, todoRepository: todoRepository)
         
         // IntroViewController를 스토리보드에서 인스턴스화
         let storyboard = UIStoryboard(name: "Intro", bundle: nil)
