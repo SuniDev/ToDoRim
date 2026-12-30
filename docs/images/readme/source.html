@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>README 이미지 소스</title>
+<!--
+  README 이미지의 원본입니다. 고친 뒤 이 폴더에서 ./render.sh 를 실행하면 PNG가 다시 만들어집니다.
+  색: Color.xcassets의 Start1~9, End1~9, Default
+  카드: GroupCollectionViewCell.xib, UIView+Extension.swift의 setCardBorder()
+  할 일: HomeTodoTableViewCell.xib, TodoTableViewCell.xib
+-->
+<style>
+:root{
+  --s1:#8EC5FC;--e1:#E0C3FC; --s2:#FCCB90;--e2:#D57EEA; --s3:#FBC2EB;--e3:#A18CD1;
+  --s4:#FFF6B7;--e4:#F6416C; --s5:#F9D423;--e5:#E14FAD; --s6:#74EBD5;--e6:#9FACE6;
+  --s7:#17EAD9;--e7:#8A9BEA; --s8:#ABDCFF;--e8:#0396FF; --s9:#43CBFF;--e9:#9708CC;
+  --default:#39393E; --track:#D3D6E0; --sub:#74747C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent}
+body{font-family:"Apple SD Gothic Neo";color:var(--default);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.shot{position:relative;overflow:hidden;display:none}
+.shot.on{display:block}
+.v1{background:linear-gradient(180deg,var(--s1),var(--e1))}
+.v3{background:linear-gradient(180deg,var(--s3),var(--e3))}
+.v2{background:linear-gradient(180deg,var(--s2),var(--e2))}
+.v7{background:linear-gradient(180deg,var(--s6),var(--e6))}
+.plain{background:#F1F3F9}
+.round{border-radius:24px}
+.card{background:#fff;border-radius:15px;box-shadow:0 .5px 12px rgba(0,0,0,.2)}
+.bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--a,var(--s1)),var(--b,var(--e1)))}
+.box{flex:none;width:24px;height:24px;border:1.8px solid var(--default);border-radius:5px;background:#fff}
+.box.done{border:0;background:linear-gradient(135deg,var(--a,var(--s1)),var(--b,var(--e1))) center/100% 100%;position:relative}
+.box.done:after{content:"";position:absolute;left:8px;top:3.5px;width:6px;height:12px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(42deg)}
+.todo{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--track);font-size:18px}
+.sub{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--default);margin-top:3px}
+.sub img{width:17px;height:17px}
+
+/* 1. 대표 이미지 */
+#hero{width:880px;height:440px}
+#hero .icon{position:absolute;left:52px;top:52px;width:68px;height:68px;border-radius:15px;box-shadow:0 .5px 12px rgba(0,0,0,.15)}
+#hero h1{position:absolute;left:52px;top:152px;font:400 36px/1.42 "Nanum Myeongjo","AppleMyungjo",serif;letter-spacing:-.5px}
+#hero h2{position:absolute;left:52px;bottom:52px;font:600 34px/1 "American Typewriter"}
+#hero .phone{position:absolute;width:228px;filter:drop-shadow(0 10px 22px rgba(57,57,62,.28))}
+
+/* 2. 수치 */
+#stats{width:880px;height:172px;padding:14px;}
+#stats.on{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+#stats .card{padding:26px 22px 0}
+#stats b{font-size:34px;font-weight:700;letter-spacing:-.5px;line-height:1}
+#stats small{font-size:17px;color:var(--sub);font-weight:400;margin-left:4px;letter-spacing:0}
+#stats .bar{width:44px;margin:16px 0 14px}
+#stats p{font-size:17px}
+
+/* 3. 기능 */
+.tile{width:520px;height:560px}
+.tile h3{position:absolute;left:40px;top:38px;font-size:32px;font-weight:700}
+.tile h4{position:absolute;left:40px;top:84px;font-size:20px;font-weight:400}
+.tile .api{position:absolute;right:36px;top:43px;font-size:15px;padding:7px 13px 6px;border-radius:20px;background:rgba(255,255,255,.5)}
+.group{position:absolute;padding:30px 24px}
+.group .name{font-size:32px;font-weight:700;line-height:1.1}
+.group .prog{display:flex;align-items:center;gap:12px;margin:20px 0 10px;font-size:15px;font-weight:300}
+.group .prog .bar{flex:1}
+.group .todo{height:54px}
+.panel{position:absolute;left:40px;right:40px;top:142px;bottom:40px;padding:26px 26px}
+.lab{font-size:18px;font-weight:600}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:16px 0;margin:18px 0 0;justify-items:center}
+.swatches i{width:54px;height:54px;border-radius:50%;background:linear-gradient(180deg,var(--a),var(--b))}
+.swatches i.sel{outline:3px solid var(--default);outline-offset:-1px}
+.btn{position:absolute;left:26px;right:26px;bottom:24px;height:56px;border-radius:12px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;font-size:20px;display:grid;place-items:center}
+.field{border:1px solid var(--default);height:50px;display:flex;align-items:center;padding:0 14px;font-size:18px;margin-bottom:22px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.switch{width:52px;height:30px;border-radius:15px;background:var(--sw);position:relative}
+.switch:after{content:"";position:absolute;right:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--track);height:50px;margin-top:20px;font-size:17px;color:#9A9AA2}
+.seg span{display:grid;place-items:center;border-left:1px solid var(--track)}
+.seg span:first-child{border-left:0}
+.seg .on{background:var(--sw);color:#fff;font-weight:600}
+.pick{border:1px solid var(--track);height:50px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:17px}
+.pick img{width:15px}
+.result{position:absolute;left:26px;right:26px;bottom:18px;border:0;height:62px}
+.map{margin-top:16px;height:178px;background:url("https://github.com/user-attachments/assets/3a179199-3464-4fce-9b68-bf54e32556bc") -34px -528px/484px auto}
+
+/* 4. 1.1.4 */
+#upgrade{width:880px;height:512px;padding:24px}
+#upgrade .card{padding:24px 28px;height:270px}
+#upgrade .card+.card{margin-top:18px;height:176px}
+#upgrade .head{display:flex;gap:12px;align-items:center;font-size:22px;font-weight:700}
+.flow{display:grid;grid-template-columns:252px 1fr 252px;align-items:center;margin-top:18px}
+.mini{border:1px solid var(--track);border-radius:15px;padding:18px 20px 8px;height:176px}
+.mini .t{font-size:21px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline}
+.mini .t span{font-size:15px;font-weight:400;color:var(--sub)}
+.mini .bar{margin:12px 0 4px}
+.mini .todo{height:46px;font-size:17px}
+.mini .todo:last-child{border:0}
+.mini .box{width:20px;height:20px}
+.step{text-align:center;font-size:18px;font-weight:600;padding:0 16px}
+.step small{display:block;font-size:15px;font-weight:400;color:var(--sub);margin-top:9px}
+.arrow{height:3px;margin:9px 6px 0;background:linear-gradient(90deg,var(--a),var(--b));border-radius:2px;position:relative}
+.arrow:after{content:"";position:absolute;right:1px;top:-4px;width:9px;height:9px;border:solid var(--b);border-width:3px 3px 0 0;transform:rotate(45deg);border-radius:1px}
+.id{border:1px solid var(--track);border-radius:12px;height:84px;display:flex;flex-direction:column;justify-content:center;padding:0 20px;font-size:15px;color:var(--sub)}
+.id code{font:600 17px "SF Mono",Menlo,monospace;color:var(--default);margin-top:5px;letter-spacing:-.4px}
+
+/* 5. 구조 */
+#architecture{width:880px;height:284px}
+#architecture .n{position:absolute;width:176px;height:92px;padding:20px 18px 0;overflow:hidden}
+#architecture .n:before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:linear-gradient(90deg,var(--a),var(--b))}
+#architecture b{font-size:20px;display:block}
+#architecture p{font-size:16px;color:var(--sub);margin-top:7px;line-height:1.35}
+#architecture svg{position:absolute;left:0;top:0}
+
+/* 6. 운영 기록 */
+#history{width:880px;height:478px;padding:32px}
+#history .card{height:100%;padding:28px 34px}
+#history .name{font-size:30px;font-weight:700}
+#history .prog{display:flex;align-items:center;gap:14px;margin:16px 0 4px;font-size:16px;font-weight:300}
+#history .prog .bar{flex:1}
+#history .todo{height:72px;font-size:20px}
+#history .todo:last-child{border:0}
+</style>
+<body>
+
+<section class="shot round v1" id="hero">
+  <img class="icon" src="../../../Todorim/Todorim/Resources/Assets.xcassets/AppIcon.appiconset/Icon.png">
+  <h1>잊기 전에<br>먼저 두드려 드릴게요.</h1>
+  <h2>ToDoRim</h2>
+  <img class="phone" style="left:408px;top:92px" src="https://github.com/user-attachments/assets/3941b26c-933f-46d9-806f-761ea16a0a4b">
+  <img class="phone" style="left:628px;top:36px" src="https://github.com/user-attachments/assets/43afcbc6-c66f-4376-9dcf-b5e0e30d7cb5">
+</section>
+
+<section class="shot" id="stats">
+  <div class="card" style="--a:var(--s5);--b:var(--e5)"><b>4.6<small>/ 5.0</small></b><div class="bar"><i></i></div><p>평점 (평가 47개)</p></div>
+  <div class="card" style="--a:var(--s1);--b:var(--e1)"><b>12.5K+</b><div class="bar"><i></i></div><p>누적 다운로드</p></div>
+  <div class="card" style="--a:var(--s6);--b:var(--e6)"><b>113K+</b><div class="bar"><i></i></div><p>누적 세션</p></div>
+  <div class="card" style="--a:var(--s3);--b:var(--e3)"><b>633K+</b><div class="bar"><i></i></div><p>앱스토어 노출</p></div>
+</section>
+
+<section class="shot round tile v1" id="feature-group">
+  <h3>그룹 카드</h3><h4>그룹별 할 일과 완료율을 한눈에</h4>
+  <div class="group card" style="left:40px;top:142px;width:372px;height:378px">
+    <div class="name">개인</div>
+    <div class="prog"><div class="bar"><i style="width:37%"></i></div>37 %</div>
+    <div class="todo"><i class="box"></i>가족 외식</div>
+    <div class="todo"><i class="box"></i>적금 넣기</div>
+    <div class="todo"><i class="box"></i>동생과 영화</div>
+    <div class="todo"><i class="box"></i>비타민 먹기</div>
+  </div>
+  <div class="group card" style="left:432px;top:142px;width:372px;height:378px;--a:var(--s3);--b:var(--e3)">
+    <div class="name">유럽 여행</div>
+    <div class="prog"><div class="bar"><i style="width:60%"></i></div>60 %</div>
+    <div class="todo"><i class="box"></i>여권</div>
+    <div class="todo"><i class="box"></i>환전</div>
+  </div>
+</section>
+
+<section class="shot round tile v3" id="feature-color">
+  <h3>그룹 색 10가지</h3><h4>그룹마다 다른 그라데이션 배경</h4>
+  <div class="panel card" style="--a:var(--s3);--b:var(--e3)">
+    <div class="field">유럽 여행</div>
+    <div class="lab">배경 색상 선택</div>
+    <div class="swatches">
+      <i style="background:var(--default)"></i>
+      <i style="--a:var(--s1);--b:var(--e1)"></i><i style="--a:var(--s2);--b:var(--e2)"></i>
+      <i class="sel" style="--a:var(--s3);--b:var(--e3)"></i><i style="--a:var(--s4);--b:var(--e4)"></i>
+      <i style="--a:var(--s5);--b:var(--e5)"></i><i style="--a:var(--s6);--b:var(--e6)"></i>
+      <i style="--a:var(--s7);--b:var(--e7)"></i><i style="--a:var(--s8);--b:var(--e8)"></i>
+      <i style="--a:var(--s9);--b:var(--e9)"></i>
+    </div>
+    <div class="btn">추가</div>
+  </div>
+</section>
+
+<section class="shot round tile v2" id="feature-time" style="--sw:#D57EEA">
+  <h3>시간 알림</h3><h4>한 번, 매일, 매주, 매월 반복</h4>
+  <div class="panel card">
+    <div class="row"><span class="lab">특정 시각에 알리기</span><i class="switch"></i></div>
+    <div class="seg"><span>반복안함</span><span>매일</span><span>매주</span><span class="on">매월</span></div>
+    <div class="pick">1일<img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/arrow_down_gray.imageset/arrow_down_gray.png"></div>
+    <div class="pick">오전 09:00<img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/arrow_down_gray.imageset/arrow_down_gray.png"></div>
+    <div class="todo result"><i class="box"></i><div>적금 넣기<div class="sub"><img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/alarm_default.imageset/alarm_default.png">매월 1일 오전 09:00</div></div></div>
+  </div>
+</section>
+
+<section class="shot round tile v7" id="feature-location" style="--sw:#39393E">
+  <h3>위치 알림</h3><h4>장소에 도착하거나 출발할 때</h4>
+  <div class="panel card" style="padding-top:22px">
+    <div class="seg" style="margin-top:0"><span class="on">도착 시</span><span>출발 시</span></div>
+    <div class="map"></div>
+    <div class="todo result"><i class="box"></i><div>책 반납하기<div class="sub"><img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/map_default.imageset/map_default.png">남산도서관 도착 시</div></div></div>
+  </div>
+</section>
+
+<section class="shot round plain" id="upgrade">
+  <div class="card" style="--a:var(--s1);--b:#B79BF0">
+    <div class="head"><i class="box done"></i>2019년 할 일을 지금 앱에서 열기</div>
+    <div class="flow">
+      <div class="mini"><div class="t">2019년 버전<span>포맷 9</span></div><div class="bar"><i style="width:37%"></i></div>
+        <div class="todo"><i class="box"></i>가족 외식</div><div class="todo"><i class="box"></i>적금 넣기</div></div>
+      <div class="step">복사본을 변환<div class="arrow"></div><small>원본은 따로 보관</small></div>
+      <div class="mini"><div class="t">1.1.4<span>포맷 24</span></div><div class="bar"><i style="width:37%"></i></div>
+        <div class="todo"><i class="box"></i>가족 외식</div><div class="todo"><i class="box"></i>적금 넣기</div></div>
+    </div>
+  </div>
+  <div class="card" style="--a:var(--s2);--b:var(--e2)">
+    <div class="head"><i class="box done"></i>완료한 할 일의 알림 멈추기</div>
+    <div class="flow">
+      <div class="id">예전 알림<code>dateNoti3_12</code></div>
+      <div class="step">새 방식으로 등록<div class="arrow"></div><small>안 되면 예전 알림 유지</small></div>
+      <div class="id">지금 알림<code>dateNotification12</code></div>
+    </div>
+  </div>
+</section>
+
+<section class="shot round plain" id="architecture">
+  <svg width="880" height="284" fill="none" stroke="#A9AEBF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M215 82h22m-7-7 7 7-7 7M427 82h22m-7-7 7 7-7 7M639 82h22m-7-7 7 7-7 7M332 138v20m-7-7 7 7 7-7M758 138v20m-7-7 7 7 7-7"/>
+  </svg>
+  <div class="n card" style="left:32px;top:36px;--a:var(--s1);--b:var(--e1)"><b>Controller</b><p>화면 표시와 전환</p></div>
+  <div class="n card" style="left:244px;top:36px;--a:var(--s3);--b:var(--e3)"><b>Service</b><p>할 일과 그룹 규칙</p></div>
+  <div class="n card" style="left:456px;top:36px;--a:var(--s6);--b:var(--e6)"><b>Storage</b><p>저장과 조회</p></div>
+  <div class="n card" style="left:668px;top:36px;width:180px;--a:var(--s8);--b:var(--e8)"><b>RealmManager</b><p>DB 열기, 업데이트</p></div>
+  <div class="n card" style="left:216px;top:168px;width:232px;--a:var(--s2);--b:var(--e2)"><b>NotificationManager</b><p>시간·위치 알림 예약</p></div>
+  <div class="n card" style="left:616px;top:168px;width:232px;--a:var(--s9);--b:var(--e9)"><b>RealmFilePreparation</b><p>백업, 2019년 파일 변환</p></div>
+</section>
+
+<section class="shot round v1" id="history">
+  <div class="card">
+    <div class="name">투두림 운영 기록</div>
+    <div class="prog"><div class="bar"><i></i></div>100 %</div>
+    <div class="todo"><i class="box done"></i><div>첫 버전 출시<div class="sub"><img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/alarm_default.imageset/alarm_default.png">2019년 10월</div></div></div>
+    <div class="todo"><i class="box done"></i><div>월간 다운로드 1,200건, 일간 활성 기기 640대로 최고 기록<div class="sub"><img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/alarm_default.imageset/alarm_default.png">2020년 9월</div></div></div>
+    <div class="todo"><i class="box done"></i><div><b>1.1</b> Service와 Storage 분리, 할 일 테이블 분리<div class="sub"><img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/alarm_default.imageset/alarm_default.png">2024년 9월</div></div></div>
+    <div class="todo"><i class="box done"></i><div><b>1.1.4</b> 2019년 버전의 할 일과 알림 복구, 테스트 51개 추가<div class="sub"><img src="../../../Todorim/Todorim/Resources/Assets.xcassets/Icon/alarm_default.imageset/alarm_default.png">2026년 12월</div></div></div>
+  </div>
+</section>
+
+<script>
+document.getElementById(location.hash.slice(1))?.classList.add('on');
+if(!location.hash)document.querySelectorAll('.shot').forEach(e=>{e.classList.add('on');e.style.marginBottom='24px'});
+</script>
+</body>
+</html>
