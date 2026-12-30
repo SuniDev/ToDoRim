@@ -9,6 +9,7 @@ import GoogleMobileAds
 
 final class ServiceTests: XCTestCase {
     private var database: TestDatabase!
+    private var manager: RealmManager!
     private var groupStorage: GroupStorage!
     private var todoStorage: TodoStorage!
     private var center: FakeNotificationCenter!
@@ -28,7 +29,7 @@ final class ServiceTests: XCTestCase {
     
     private func open(_ fixture: Fixture?) throws {
         database = try TestDatabase(fixture)
-        let manager = try database.open()
+        manager = try database.open()
         groupStorage = GroupStorage(realmManager: manager)
         todoStorage = TodoStorage(realmManager: manager)
         center = FakeNotificationCenter()
@@ -99,6 +100,89 @@ final class ServiceTests: XCTestCase {
         let saved = try self.todo(10)
         XCTAssertEqual(saved.title, "새 할 일")
         XCTAssertEqual(saved.groupId, 5)
+    }
+    
+    /// 1.1.4의 동작: 제목만 고쳐도 화면이 해석하지 못한 값(모르는 문자열, 없는 요일)은 "없음"이 되고, 나머지는 그대로 남는다.
+    func testEditingTitleKeepsValuesTheScreenDoesNotShow() throws {
+        try open(.abnormal)
+        let service = WriteTodoService(groupStoreage: groupStorage, todoStorage: todoStorage, notificationManager: notificationManager)
+        var expected = manager.storedTodos
+        for (id, changes) in [
+            (4, [("날짜 32", "수정")]),
+            (5, [("모르는 반복", "수정"), ("yearly", "none")]),
+            (6, [("알림은 꺼졌는데 값이 남음", "수정"), ("9, 15, 매일", "0, 15, daily"), ("출발할 때", "exit")]),
+            (7, [("시각 없음", "수정")]),
+            (8, [("모르는 위치", "수정"), ("nearby", "none")])
+        ] {
+            let edited = service.initializeTodoData(todo: try todo(id), group: nil, groups: [])
+            edited.title = "수정"
+            service.updateTodo(with: try todo(id), updateTodo: edited) { XCTAssertTrue($0) }
+            for (old, new) in changes {
+                XCTAssertTrue(expected[id - 1].contains(old))
+                expected[id - 1] = expected[id - 1].replacingOccurrences(of: old, with: new)
+            }
+        }
+        XCTAssertEqual(manager.storedTodos, expected)
+    }
+    
+    func testCompletingChangesNothingElse() throws {
+        for fixture in [Fixture.live114, .abnormal] {
+            try open(fixture)
+            let original = manager.storedTodos
+            let detail = GroupDetailService(groupStorage: groupStorage, todoStorage: todoStorage, notificationManager: notificationManager)
+            let home = HomeService(groupStorage: groupStorage, todoStorage: todoStorage, notificationManager: notificationManager)
+            for id in todoStorage.getTodos().map({ $0.todoId }) {
+                let isComplete = try todo(id).isComplete
+                detail.completeTodo(todo: try todo(id), isComplete: !isComplete) { XCTAssertTrue($0) }
+                XCTAssertEqual(try todo(id).isComplete, !isComplete)
+                home.completeTodo(todo: try todo(id), isComplete: isComplete) { XCTAssertTrue($0) }
+            }
+            XCTAssertEqual(manager.storedTodos, original)
+        }
+    }
+    
+    func testGroupDetailShowsAbnormalTodos() throws {
+        try open(.abnormal)
+        let viewController = try instantiate("Group", as: GroupDetailViewController.self)
+        viewController.inject(service: GroupDetailService(groupStorage: groupStorage, todoStorage: todoStorage, notificationManager: notificationManager))
+        viewController.group = groupStorage.getGroup(id: 1)
+        viewController.loadViewIfNeeded()
+        runMainQueue()
+        
+        let rows = try viewController.todos.indices.map { row -> String in
+            let cell = try XCTUnwrap(viewController.tableView(viewController.tableView, cellForRowAt: IndexPath(row: row, section: 0)) as? TodoTableViewCell)
+            return [cell.titleLabel.text, cell.dateNotiView.isHidden ? nil : cell.dateNotiLabel.text, cell.locationNotiView.isHidden ? nil : cell.locationNotiLabel.text]
+                .map { $0 ?? "-" }.joined(separator: " | ")
+        }
+        XCTAssertEqual(rows.sorted(), [
+            " | - | -",
+            "날짜 0 | \(L10n.Repeat.monthly) 0일 오후 06:30 | -",
+            "날짜 32 | \(L10n.Repeat.monthly) 32일 오후 06:30 | -",
+            "모르는 반복 | 3월 15일(일요일) 오후 06:30 | -",
+            "모르는 위치 | - |  ",
+            "시각 없음 |  | -",
+            "알림은 꺼졌는데 값이 남음 | - | -",
+            "요일 0 | \(L10n.Repeat.weekly)  오후 06:30 | -"
+        ])
+        XCTAssertEqual(viewController.percentLabel.text, "12 %")
+    }
+    
+    // MARK: - 그룹 삭제
+    func testDeletingGroupLeavesNoTodosEvenIfAppIsKilled() throws {
+        try open(.live114)
+        // 지금은 그룹을 지운 뒤 홈 화면이 할 일을 따로 지운다. 그사이에 앱이 꺼진 상태를 확인한다.
+        WriteGroupService(groupStorage: groupStorage).deleteGroup(try XCTUnwrap(groupStorage.getGroup(id: 7))) { XCTAssertTrue($0) }
+        XCTExpectFailure("1.1.5의 5단계에서 그룹과 할 일을 한 번에 지우도록 고친다.") {
+            XCTAssertEqual(todoStorage.getTodos(groupId: 7).map { $0.todoId }, [])
+        }
+    }
+    
+    func testNewGroupDoesNotShowTodosLeftBehindByDeletedGroup() throws {
+        try open(.abnormal)
+        let group = WriteGroupService(groupStorage: groupStorage).initializeGroupData(group: nil)
+        XCTExpectFailure("1.1.5의 5단계에서 남아 있는 할 일의 그룹 번호를 피하도록 고친다.") {
+            XCTAssertEqual(todoStorage.getTodos(groupId: group.groupId).map { $0.title }, [])
+        }
     }
     
     // MARK: - 그룹 수정

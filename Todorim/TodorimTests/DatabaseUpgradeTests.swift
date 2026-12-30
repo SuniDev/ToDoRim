@@ -105,6 +105,47 @@ final class DatabaseUpgradeTests: XCTestCase {
         XCTAssertEqual(todos.map { $0.title }, [L10n.Todo.Init.title])
     }
     
+    /// 1.1.4에서 추가·수정·완료·삭제한 사용자. 수정하지 않은 v1 할 일에는 한글 값이 남아 있다.
+    func testLive114UserKeepsEverything() throws {
+        let database = try TestDatabase(.live114)
+        let manager = try database.open()
+        XCTAssertEqual(manager.storedGroups.map { $0.components(separatedBy: " | ")[0] }, [
+            "0, 3, 기본그룹", "2, 2, 집 💫", "5, 1, 회사", "6, 0, 빈 그룹", "7, 4, 1.1.4 그룹"
+        ])
+        XCTAssertEqual(manager.storedTodos, [
+            "1, 0, 99, 0, 매일 물 마시기 | 1, 0001-01-01 09:30, 1, 1, 매일 | 0, , 도착할 때, 0, 0, 100",
+            "2, 0, 98, 0, 매주 분리수거 | 1, 0001-01-01 09:30, 4, 1, 매주 | 0, , 도착할 때, 0, 0, 100",
+            "3, 0, 97, 0, 매월 월세 수정 | 1, 0001-01-01 09:30, 1, 25, monthly | 0, , entry, 0, 0, 100",
+            "4, 0, 96, 1, 한 번 병원 | 1, 2020-03-15 09:30, 1, 1, 반복안함 | 0, , 도착할 때, 0, 0, 100",
+            "5, 2, 95, 0, 도착하면 우유 | 0, 2020-03-15 09:30, 1, 1, 반복안함 | 1, 서울역, 도착할 때, 37.5547, 126.9707, 250",
+            "6, 2, 94, 0, 출발하면 전화 | 0, 2020-03-15 09:30, 1, 1, 반복안함 | 1, 서울역, 출발할 때, 37.5547, 126.9707, 250",
+            "7, 2, 93, 1, 완료한 매일 | 1, 0001-01-01 09:30, 1, 1, 매일 | 0, , 도착할 때, 0, 0, 100",
+            "8, 7, 100, 0, 매주 금요일 | 1, 2026-12-30 18:30, 6, 0, weekly | 0, , none, 0, 0, 100",
+            "9, 7, 101, 0, 매월 말일에 출발하면 | 1, 2026-12-30 18:30, 0, 31, monthly | 1, 부산역, exit, 35.1152, 129.0422, 300"
+        ])
+        XCTAssertEqual(RealmFilePreparation.fileFormat(of: database.fileURL), 24)
+    }
+    
+    /// 해석할 수 없는 값도 고치거나 지우지 않는다.
+    func testAbnormalDataIsKeptAsIs() throws {
+        let manager = try TestDatabase(.abnormal).open()
+        XCTAssertEqual(manager.storedGroups.dropFirst(), [
+            "2, 1, 없는 색 번호 | 99, #ff123456, #ff654321",
+            "3, 0,  | 0, , 색상 아님"
+        ])
+        XCTAssertEqual(manager.storedTodos, [
+            "1, 4, 0, 0, 그룹이 없는 할 일 | 1, 2020-03-15 18:30, 0, 0, daily | 0, , none, 0, 0, 100",
+            "2, 1, 0, 0, 요일 0 | 1, 2020-03-15 18:30, 0, 0, weekly | 0, , none, 0, 0, 100",
+            "3, 1, 0, 0, 날짜 0 | 1, 2020-03-15 18:30, 0, 0, monthly | 0, , none, 0, 0, 100",
+            "4, 1, 0, 0, 날짜 32 | 1, 2020-03-15 18:30, 0, 32, monthly | 0, , none, 0, 0, 100",
+            "5, 1, 0, 0, 모르는 반복 | 1, 2020-03-15 18:30, 0, 0, yearly | 0, , none, 0, 0, 100",
+            "6, 1, 0, 0, 알림은 꺼졌는데 값이 남음 | 0, 2020-03-15 18:30, 9, 15, 매일 | 0, 서울역, 출발할 때, 37.5547, 126.9707, 250",
+            "7, 1, 0, 0, 시각 없음 | 1, -, 0, 0, daily | 0, , none, 0, 0, 100",
+            "8, 1, 0, 0, 모르는 위치 | 0, -, 0, 0, none | 1, , nearby, 999, -999, 0",
+            "9, 1, -1, 1,  | 0, -, 0, 0, none | 0, , none, 0, 0, 100"
+        ])
+    }
+    
     func testNewInstallOpensEmptyDatabase() throws {
         let database = try TestDatabase()
         let manager = try database.open()

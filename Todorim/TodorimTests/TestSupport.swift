@@ -15,6 +15,8 @@ enum Fixture: String {
     case v101
     case live113FromV101 = "live113_from_v101"
     case live113Fresh = "live113_fresh"
+    case live114
+    case abnormal
     
     var url: URL {
         return Bundle(for: TestDatabase.self).bundleURL.appendingPathComponent("Fixtures/\(rawValue).realm")
@@ -44,6 +46,40 @@ final class TestDatabase {
     
     func open(appVersion: String = "9.9.9") throws -> RealmManager {
         return try RealmManager(preparation: RealmFilePreparation(fileURL: fileURL, backupDirectory: backupDirectory, appVersion: appVersion))
+    }
+}
+
+/// 서비스나 화면의 해석을 거치지 않고 DB에 저장된 값을 그대로 읽는다. 한 줄이 그룹 또는 할 일 하나이다.
+extension RealmManager {
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "Asia/Seoul")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter
+    }()
+    
+    private func text(_ value: Any?) -> String {
+        guard let value else { return "-" }
+        return (value as? Date).map { Self.dateFormatter.string(from: $0) } ?? "\(value)"
+    }
+    
+    /// 번호, 순서, 이름 | 색 번호, 시작 색, 끝 색
+    var storedGroups: [String] {
+        return GroupStorage(realmManager: self).getGroups().sorted { $0.groupId < $1.groupId }.map { group in
+            [["groupId", "order", "title"], ["appColorIndex", "startColorHax", "endColorHax"]]
+                .map { $0.map { text(group[$0]) }.joined(separator: ", ") }.joined(separator: " | ")
+        }
+    }
+    
+    /// 번호, 그룹, 순서, 완료, 이름 | 시간 알림, 시각, 요일, 날짜, 반복 | 위치 알림, 이름, 종류, 위도, 경도, 반경
+    var storedTodos: [String] {
+        return TodoStorage(realmManager: self).getTodos().sorted { $0.todoId < $1.todoId }.map { todo in
+            [["todoId", "groupId", "order", "isComplete", "title"], ["isDateNoti", "date", "week", "day", "repeatType"],
+             ["isLocationNoti", "locationName", "locationType", "latitude", "longitude", "radius"]]
+                .map { $0.map { text(todo[$0]) }.joined(separator: ", ") }.joined(separator: " | ")
+        }
     }
 }
 
