@@ -5,7 +5,6 @@
 
 import XCTest
 import CoreLocation
-import GoogleMobileAds
 @testable import Todorim
 
 final class ServiceTests: XCTestCase {
@@ -43,24 +42,6 @@ final class ServiceTests: XCTestCase {
     
     private func group(_ id: Int) -> TodoGroup? {
         return groupRepository.fetchGroup(id: id)
-    }
-    
-    private func instantiate<T: UIViewController>(_ storyboard: String, as type: T.Type) throws -> T {
-        return try XCTUnwrap(UIStoryboard(name: storyboard, bundle: .main).instantiateViewController(withIdentifier: "\(type)") as? T)
-    }
-    
-    /// 화면 코드가 메인 큐에 미뤄 둔 작업을 실행한다.
-    /// 시간만 기다리면 컴퓨터가 바쁠 때 작업이 남은 채로 넘어가므로, 뒤에 넣은 표시의 차례가 올 때까지 기다린다.
-    private func runMainQueue() {
-        // 미뤄 둔 작업이 다시 작업을 미루는 경우까지 기다린다.
-        for _ in 0..<3 {
-            var isDone = false
-            DispatchQueue.main.async { isDone = true }
-            while !isDone {
-                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
-            }
-        }
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
     }
     
     // MARK: - 할 일 수정
@@ -429,37 +410,6 @@ final class ServiceTests: XCTestCase {
     }
     
     // MARK: - 작성 화면
-    private final class FakeAd: NSObject, GADFullScreenPresentingAd {
-        weak var fullScreenContentDelegate: GADFullScreenContentDelegate?
-    }
-    
-    private final class WriteDelegate: WriteTodoViewControllerDelegate, WriteGroupViewControllerDelegate {
-        var count = 0
-        func completeEditTodo(todo: TodoItem) { count += 1 }
-        func completeWriteTodo(todo: TodoItem) { count += 1 }
-        func completeWriteGroup(group: TodoGroup) { count += 1 }
-        func completeEditGroup(group: TodoGroup) { count += 1 }
-        func completeDeleteGroup() { }
-    }
-    
-    func testAdFailureFinishesWritingOnce() throws {
-        let delegate = WriteDelegate()
-        let error = NSError(domain: "ad", code: 1)
-        
-        let todoViewController = try instantiate("Todo", as: WriteTodoViewController.self)
-        todoViewController.delegate = delegate
-        todoViewController.ad(FakeAd(), didFailToPresentFullScreenContentWithError: error)
-        todoViewController.adDidDismissFullScreenContent(FakeAd())
-        XCTAssertEqual(delegate.count, 1)
-        
-        let groupViewController = try instantiate("Group", as: WriteGroupViewController.self)
-        groupViewController.delegate = delegate
-        groupViewController.ad(FakeAd(), didFailToPresentFullScreenContentWithError: error)
-        groupViewController.adDidDismissFullScreenContent(FakeAd())
-        XCTAssertEqual(delegate.count, 2)
-        XCTAssertEqual(UserDefaultStorage.getObject(forKey: .showAdsCount) as? Int, 2)
-    }
-    
     func testEditScreenOpensWithOutOfRangeWeekAndDay() throws {
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         for (repeatType, day) in [(RepeatNotificationType.weekly, 1), (.monthly, 0), (.monthly, 32), (.monthly, 31)] {

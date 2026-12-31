@@ -8,7 +8,6 @@
 import UIKit
 import CoreLocation
 import Hero
-import GoogleMobileAds
 
 protocol WriteTodoViewControllerDelegate: AnyObject {
     func completeEditTodo(todo: TodoItem)
@@ -28,7 +27,7 @@ class WriteTodoViewController: BaseViewController {
     var isNew: Bool {
         return todo == nil
     }
-    var interstitial: GADInterstitialAd?
+    private let interstitialAd = InterstitialAdManager(adUnitID: Constants.gadTodoID)
     private var buttonGradientLayer: CAGradientLayer?
     private var isSaved = false     // 저장은 한 번만 한다.
     private var isFinished = false  // 저장 후 마무리(기록, 화면 닫기)도 한 번만 한다.
@@ -137,7 +136,7 @@ class WriteTodoViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         createKeyboardEvent()
-        loadInterstitialAd()
+        interstitialAd.load()
     }
     
     override func viewDidLayoutSubviews() {
@@ -376,29 +375,10 @@ class WriteTodoViewController: BaseViewController {
         }
     }
     
-    // MARK: - 광고
-    func loadInterstitialAd() {
-        if Utils.checkShowAds() {
-            let request = GADRequest()
-            GADInterstitialAd.load(withAdUnitID: Constants.gadTodoID, request: request, completionHandler: { [weak self] gad, error in
-                guard let self else { return }
-                if let error = error {
-                    print("Failed to load interstitial ad: \(error)")
-                    return
-                }
-                interstitial = gad
-                interstitial?.fullScreenContentDelegate = self
-            })
-        }
-    }
-    
-    func showInterstitialAd() {
-        if let interstitial = interstitial, Utils.checkShowAds() {
-            AnalyticsManager.shared.logEvent(.VIEW_ADS)
-            interstitial.present(fromRootViewController: self)
-        } else {
-            completeWriteTodo()
-            print("Ad wasn't ready")
+    // MARK: - 저장 후 마무리
+    private func showInterstitialAd() {
+        interstitialAd.show(from: self) { [weak self] in
+            self?.completeWriteTodo()
         }
     }
     
@@ -419,21 +399,6 @@ class WriteTodoViewController: BaseViewController {
             delegate?.completeEditTodo(todo: writeTodo)
         }
         pop()
-    }
-}
-
-// MARK: - GADFullScreenContentDelegate
-extension WriteTodoViewController: GADFullScreenContentDelegate {
-    // 광고가 닫힐 때 호출되는 메서드
-    func adDidDismissFullScreenContent(_ gad: GADFullScreenPresentingAd) {
-        print("Ad was dismissed.")
-        completeWriteTodo()
-    }
-    
-    // 광고를 띄우지 못했을 때도 저장은 이미 끝났으므로 화면을 닫는다.
-    func ad(_ gad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        print("Ad failed to present: \(error)")
-        completeWriteTodo()
     }
 }
 

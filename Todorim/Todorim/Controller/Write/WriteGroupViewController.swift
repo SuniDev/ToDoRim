@@ -7,7 +7,6 @@
 
 import UIKit
 import Hero
-import GoogleMobileAds
 
 protocol WriteGroupViewControllerDelegate: AnyObject {
     func completeWriteGroup(group: TodoGroup)
@@ -26,7 +25,7 @@ class WriteGroupViewController: BaseViewController {
     var group: TodoGroup?
     var writeGroup = TodoGroup()
     var selectedColorIndex: Int = 0
-    var interstitial: GADInterstitialAd?
+    private let interstitialAd = InterstitialAdManager(adUnitID: Constants.gadGroupID)
     private var buttonGradientLayer: CAGradientLayer?
     private var isSaved = false     // 저장은 한 번만 한다.
     private var isFinished = false  // 저장 후 마무리(기록, 화면 닫기)도 한 번만 한다.
@@ -133,7 +132,7 @@ class WriteGroupViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         createKeyboardEvent()
-        loadInterstitialAd()
+        interstitialAd.load()
     }
     
     override func viewDidLayoutSubviews() {
@@ -253,29 +252,10 @@ class WriteGroupViewController: BaseViewController {
         }
     }
     
-    // MARK: - 광고
-    func loadInterstitialAd() {
-        if Utils.checkShowAds() {
-            let request = GADRequest()
-            GADInterstitialAd.load(withAdUnitID: Constants.gadGroupID, request: request, completionHandler: { [weak self] gad, error in
-                guard let self else { return }
-                if let error = error {
-                    print("Failed to load interstitial ad: \(error)")
-                    return
-                }
-                interstitial = gad
-                interstitial?.fullScreenContentDelegate = self
-            })
-        }
-    }
-    
-    func showInterstitialAd() {
-        if let interstitial = interstitial, Utils.checkShowAds() {
-            AnalyticsManager.shared.logEvent(.VIEW_ADS)
-            interstitial.present(fromRootViewController: self)
-        } else {
-            completeWriteGroup()
-            print("Ad wasn't ready")
+    // MARK: - 저장 후 마무리
+    private func showInterstitialAd() {
+        interstitialAd.show(from: self) { [weak self] in
+            self?.completeWriteGroup()
         }
     }
     
@@ -294,21 +274,6 @@ class WriteGroupViewController: BaseViewController {
             delegate?.completeEditGroup(group: writeGroup)
         }
         pop()
-    }
-}
-
-// MARK: - GADFullScreenContentDelegate
-extension WriteGroupViewController: GADFullScreenContentDelegate {
-    // 광고가 닫힐 때 호출되는 메서드
-    func adDidDismissFullScreenContent(_ gad: GADFullScreenPresentingAd) {
-        print("Ad was dismissed.")
-        completeWriteGroup()
-    }
-    
-    // 광고를 띄우지 못했을 때도 저장은 이미 끝났으므로 화면을 닫는다.
-    func ad(_ gad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        print("Ad failed to present: \(error)")
-        completeWriteGroup()
     }
 }
 
