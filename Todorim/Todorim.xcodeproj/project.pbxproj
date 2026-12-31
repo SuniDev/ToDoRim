@@ -30,7 +30,6 @@
 		EA6B4FEF2C69FC5400DC3254 /* GroupCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6B4FED2C69FC5400DC3254 /* GroupCollectionViewCell.swift */; };
 		EA6B4FF02C69FC5400DC3254 /* GroupCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = EA6B4FEE2C69FC5400DC3254 /* GroupCollectionViewCell.xib */; };
 		EA6BCECB2C79C450004FAF12 /* Alert.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6BCECA2C79C450004FAF12 /* Alert.swift */; };
-		EA7C5CC12C699B140099AB7C /* .swiftlint.yml in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC02C699B140099AB7C /* .swiftlint.yml */; };
 		EA7C5CC42C699B7C0099AB7C /* Color.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC32C699B7C0099AB7C /* Color.xcassets */; };
 		EA7C5CC72C699BA50099AB7C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC52C699BA50099AB7C /* Localizable.strings */; };
 		EA7C5CF12C69A7D40099AB7C /* PickerTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7C5CE12C69A7D40099AB7C /* PickerTextField.swift */; };
@@ -832,7 +831,6 @@
 				AA10000000000000000000F2 /* PrivacyInfo.xcprivacy in Resources */,
 				EA8BB6F12C6AE40800779FF9 /* HomeTodoTableViewCell.xib in Resources */,
 				EA6B4FF02C69FC5400DC3254 /* GroupCollectionViewCell.xib in Resources */,
-				EA7C5CC12C699B140099AB7C /* .swiftlint.yml in Resources */,
 				EA6B4FC42C69B96A00DC3254 /* Intro.storyboard in Resources */,
 				EA83B6F42C75DD5A00657189 /* RemoteConfigDefaults.plist in Resources */,
 				EA8BB7072C6B27D200779FF9 /* TodoTableViewCell.xib in Resources */,

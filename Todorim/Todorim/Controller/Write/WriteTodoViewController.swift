@@ -347,13 +347,18 @@ class WriteTodoViewController: BaseViewController {
     @objc
     func keyboardWillShow(_ sender: Notification) {
         if let keyboardFrame = sender.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
-            let keyboardHeight = keyboardFrame.height
-            
             performUIUpdatesOnMain {
-                self.scrollViewBottomMargin.constant = keyboardHeight
+                self.scrollViewBottomMargin.constant = max(50, self.heightCoveredByKeyboard(keyboardFrame))
                 self.view.layoutIfNeeded()
             }
         }
+    }
+    
+    /// 키보드가 화면 아래쪽을 가리는 높이. iPad의 작은 창에서는 키보드가 창을 일부만 가리거나 가리지 않는다.
+    private func heightCoveredByKeyboard(_ keyboardFrame: CGRect) -> CGFloat {
+        guard let screen = view.window?.screen else { return keyboardFrame.height }
+        let coveredFrame = view.bounds.intersection(view.convert(keyboardFrame, from: screen.coordinateSpace))
+        return coveredFrame.isNull ? 0 : view.bounds.maxY - coveredFrame.minY
     }
     
     @objc

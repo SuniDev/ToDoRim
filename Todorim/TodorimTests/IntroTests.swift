@@ -193,4 +193,21 @@ final class IntroTests: XCTestCase {
         wait(2, until: { sheet.presentedViewController != nil })
         XCTAssertNotNil(sheet.presentedViewController)
     }
+    
+    /// 열어 둔 화면이 닫히는 순간에 응답이 와도 안내가 빠지지 않는다.
+    func testLateForceUpdateIsShownWhileScreenIsClosing() throws {
+        try openIntro()
+        wait(5, until: { home != nil })
+        let sheet = UIViewController()
+        sheet.modalPresentationStyle = .pageSheet
+        home?.present(sheet, animated: true)
+        wait(2)
+        XCTAssertTrue(navigation.presentedViewController === sheet)
+        
+        sheet.dismiss(animated: true)
+        XCTAssertTrue(sheet.isBeingDismissed)
+        Alert.showForceUpdate(on: navigation)
+        wait(3, until: { alert != nil })
+        XCTAssertEqual(alert?.title, L10n.Alert.ForceUpdate.title)
+    }
 }

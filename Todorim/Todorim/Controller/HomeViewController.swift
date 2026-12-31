@@ -245,8 +245,11 @@ extension HomeViewController: UICollectionViewDelegate, UICollectionViewDataSour
     }
     
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
-        let margin = collectionView.contentInset.left + collectionView.contentInset.right
-        currentGroupIndex = Int(round(targetContentOffset.pointee.x / (collectionView.bounds.size.width - margin)))
+        // 카드 한 장을 넘길 때 실제로 움직이는 거리로 나눠야 그룹이 많아도 순번이 어긋나지 않는다.
+        let layout = collectionView.collectionViewLayout
+        let cardWidth = self.collectionView(collectionView, layout: layout, sizeForItemAt: IndexPath(item: 0, section: 0)).width
+        let cardSpacing = (layout as? UICollectionViewFlowLayout)?.minimumLineSpacing ?? 0
+        currentGroupIndex = Int(round(targetContentOffset.pointee.x / (cardWidth + cardSpacing)))
         updateBackground()
     }
 }
