@@ -19,7 +19,7 @@ class Constants {
     }
     
     static var appVersion: String {
-        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.5"
+        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.6"
     }
     
     static var appBundleId: String {

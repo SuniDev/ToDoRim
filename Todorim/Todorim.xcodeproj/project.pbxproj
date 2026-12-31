@@ -8,8 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		AA10000000000000000000F2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA10000000000000000000F1 /* PrivacyInfo.xcprivacy */; };
-		CEF41E8C3005CF4400DCB814 /* Secrets-Debug.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = CEF41E8A3005CF4400DCB814 /* Secrets-Debug.xcconfig */; };
-		CEF41E8D3005CF4400DCB814 /* Secrets-Release.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = CEF41E8B3005CF4400DCB814 /* Secrets-Release.xcconfig */; };
 		EA1D43C02C7D6C86006B6961 /* AnalyticsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA1D43BF2C7D6C86006B6961 /* AnalyticsManager.swift */; };
 		EA62BD162C771B7400FC92ED /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = EA62BD152C771B7400FC92ED /* GoogleMobileAds */; };
 		EA62BD222C7734E000FC92ED /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = EA62BD212C7734E000FC92ED /* GoogleService-Info.plist */; };
@@ -35,7 +33,6 @@
 		EA7C5CC12C699B140099AB7C /* .swiftlint.yml in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC02C699B140099AB7C /* .swiftlint.yml */; };
 		EA7C5CC42C699B7C0099AB7C /* Color.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC32C699B7C0099AB7C /* Color.xcassets */; };
 		EA7C5CC72C699BA50099AB7C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC52C699BA50099AB7C /* Localizable.strings */; };
-		EA7C5CCE2C69A5EC0099AB7C /* swiftgen.yml in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CCD2C69A5EB0099AB7C /* swiftgen.yml */; };
 		EA7C5CF12C69A7D40099AB7C /* PickerTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7C5CE12C69A7D40099AB7C /* PickerTextField.swift */; };
 		EA7C5CF52C69A7D40099AB7C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7C5CE62C69A7D40099AB7C /* AppDelegate.swift */; };
 		EA7C5D3A2C69A7DE0099AB7C /* Group.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5D322C69A7DE0099AB7C /* Group.storyboard */; };
@@ -837,12 +834,9 @@
 				EA6B4FF02C69FC5400DC3254 /* GroupCollectionViewCell.xib in Resources */,
 				EA7C5CC12C699B140099AB7C /* .swiftlint.yml in Resources */,
 				EA6B4FC42C69B96A00DC3254 /* Intro.storyboard in Resources */,
-				EA7C5CCE2C69A5EC0099AB7C /* swiftgen.yml in Resources */,
 				EA83B6F42C75DD5A00657189 /* RemoteConfigDefaults.plist in Resources */,
 				EA8BB7072C6B27D200779FF9 /* TodoTableViewCell.xib in Resources */,
 				EABB9C6A2C6C34F200775657 /* GroupColorCollectionViewCell.xib in Resources */,
-				CEF41E8C3005CF4400DCB814 /* Secrets-Debug.xcconfig in Resources */,
-				CEF41E8D3005CF4400DCB814 /* Secrets-Release.xcconfig in Resources */,
 				EA83B6E72C75CD8600657189 /* Setting.storyboard in Resources */,
 				EA62BD222C7734E000FC92ED /* GoogleService-Info.plist in Resources */,
 				EA7C5CC72C699BA50099AB7C /* Localizable.strings in Resources */,
@@ -1231,7 +1225,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.5;
+				MARKETING_VERSION = 1.1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adcapsule.ToDoRim;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1271,7 +1265,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.5;
+				MARKETING_VERSION = 1.1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adcapsule.ToDoRim;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
