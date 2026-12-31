@@ -109,6 +109,7 @@
 		FA1CB571F07FDAEFA59A334D /* NotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0EB2F6D483F2BBCE9E64B0 /* NotificationTests.swift */; };
 		FA9D10FCBCD68190BFAAA468 /* ServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8D74AEEE4D2A65F6E7E4A4 /* ServiceTests.swift */; };
 		FA11600327000000000000A1 /* InterstitialAdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA11600327000000000000A2 /* InterstitialAdTests.swift */; };
+		FA11600327000000000000A5 /* IntroTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA11600327000000000000A6 /* IntroTests.swift */; };
 		FAF493C402185274CA46E176 /* PurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FABA0118DF90868B27454D16 /* PurchaseTests.swift */; };
 		FA19E8A4374A3844AA8740DE /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = FA629E74668AE10BB80ECEA3 /* Fixtures */; };
 		EA115A000000000000000001 /* TodoItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA115A000000000000000002 /* TodoItem.swift */; };
@@ -266,6 +267,7 @@
 		FA0EB2F6D483F2BBCE9E64B0 /* NotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationTests.swift; sourceTree = "<group>"; };
 		FA8D74AEEE4D2A65F6E7E4A4 /* ServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceTests.swift; sourceTree = "<group>"; };
 		FA11600327000000000000A2 /* InterstitialAdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterstitialAdTests.swift; sourceTree = "<group>"; };
+		FA11600327000000000000A6 /* IntroTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroTests.swift; sourceTree = "<group>"; };
 		FABA0118DF90868B27454D16 /* PurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseTests.swift; sourceTree = "<group>"; };
 		FA629E74668AE10BB80ECEA3 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
 		EA115A000000000000000002 /* TodoItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoItem.swift; sourceTree = "<group>"; };
@@ -655,6 +657,7 @@
 				FABA0118DF90868B27454D16 /* PurchaseTests.swift */,
 				FA8D74AEEE4D2A65F6E7E4A4 /* ServiceTests.swift */,
 				FA11600327000000000000A2 /* InterstitialAdTests.swift */,
+				FA11600327000000000000A6 /* IntroTests.swift */,
 				FA0EB2F6D483F2BBCE9E64B0 /* NotificationTests.swift */,
 				FA489A5CDD318DF5766683C2 /* DataContractTests.swift */,
 				FA7E9CB150E52341007BE00E /* DatabaseUpgradeTests.swift */,
@@ -1018,6 +1021,7 @@
 				FAF493C402185274CA46E176 /* PurchaseTests.swift in Sources */,
 				FA9D10FCBCD68190BFAAA468 /* ServiceTests.swift in Sources */,
 				FA11600327000000000000A1 /* InterstitialAdTests.swift in Sources */,
+				FA11600327000000000000A5 /* IntroTests.swift in Sources */,
 				FA1CB571F07FDAEFA59A334D /* NotificationTests.swift in Sources */,
 				FA4EFED4BE4A22473998695F /* DataContractTests.swift in Sources */,
 				FAB1FB72EEADA9FA090C976C /* DatabaseUpgradeTests.swift in Sources */,
