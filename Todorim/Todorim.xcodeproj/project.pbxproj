@@ -1404,7 +1404,7 @@
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 11.8.0;
+				minimumVersion = 13.13.0;
 			};
 		};
 		EA6B4FAC2C69AD2F00DC3254 /* XCRemoteSwiftPackageReference "realm-swift" */ = {

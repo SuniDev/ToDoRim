@@ -11,7 +11,7 @@ import GoogleMobileAds
 final class InterstitialAdManager: NSObject {
     
     private let adUnitID: String
-    private var interstitial: GADInterstitialAd?
+    private var interstitial: InterstitialAd?
     private var completion: (() -> Void)?
     
     init(adUnitID: String) {
@@ -21,7 +21,7 @@ final class InterstitialAdManager: NSObject {
     /// 이번 저장이 광고를 보여줄 차례이면 미리 불러온다.
     func load() {
         guard Utils.checkShowAds() else { return }
-        GADInterstitialAd.load(withAdUnitID: adUnitID, request: GADRequest()) { [weak self] gad, error in
+        InterstitialAd.load(with: adUnitID, request: Request()) { [weak self] gad, error in
             if let error {
                 print("Failed to load interstitial ad: \(error)")
                 return
@@ -40,7 +40,7 @@ final class InterstitialAdManager: NSObject {
         }
         self.completion = completion
         AnalyticsManager.shared.logEvent(.VIEW_ADS)
-        interstitial.present(fromRootViewController: viewController)
+        interstitial.present(from: viewController)
     }
     
     private func finish() {
@@ -50,15 +50,15 @@ final class InterstitialAdManager: NSObject {
     }
 }
 
-// MARK: - GADFullScreenContentDelegate
-extension InterstitialAdManager: GADFullScreenContentDelegate {
-    func adDidDismissFullScreenContent(_ gad: GADFullScreenPresentingAd) {
+// MARK: - FullScreenContentDelegate
+extension InterstitialAdManager: FullScreenContentDelegate {
+    func adDidDismissFullScreenContent(_ gad: FullScreenPresentingAd) {
         print("Ad was dismissed.")
         finish()
     }
     
     // 광고를 띄우지 못했을 때도 저장은 이미 끝났으므로 마무리한다.
-    func ad(_ gad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+    func ad(_ gad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         print("Ad failed to present: \(error)")
         finish()
     }

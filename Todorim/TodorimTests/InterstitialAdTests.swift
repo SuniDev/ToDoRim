@@ -10,11 +10,11 @@ import GoogleMobileAds
 /// 할 일과 그룹을 저장한 뒤의 전면 광고. 광고 SDK의 불러오기를 가로채므로 실제 광고는 요청하지 않는다.
 final class InterstitialAdTests: XCTestCase {
     
-    private typealias LoadCompletion = @convention(block) (GADInterstitialAd?, NSError?) -> Void
+    private typealias LoadCompletion = @convention(block) (InterstitialAd?, NSError?) -> Void
     
-    private final class FakeAd: GADInterstitialAd {
+    private final class FakeAd: InterstitialAd {
         private(set) var presentCount = 0
-        override func present(fromRootViewController rootViewController: UIViewController?) { presentCount += 1 }
+        override func present(from viewController: UIViewController?) { presentCount += 1 }
         func dismiss() { fullScreenContentDelegate?.adDidDismissFullScreenContent?(self) }
         func fail() { fullScreenContentDelegate?.ad?(self, didFailToPresentFullScreenContentWithError: NSError(domain: "ad", code: 1)) }
     }
