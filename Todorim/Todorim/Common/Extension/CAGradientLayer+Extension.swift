@@ -31,6 +31,14 @@ extension CAGradientLayer {
         self.endPoint = endPoint
     }
     
+    /// 레이어는 오토레이아웃을 따르지 않으므로 화면 크기가 바뀔 때 직접 맞춘다.
+    func resize(to frame: CGRect) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        self.frame = frame
+        CATransaction.commit()
+    }
+    
     func createGradientImage() -> UIImage? {
         var image: UIImage? = nil
         UIGraphicsBeginImageContext(bounds.size)

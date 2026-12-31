@@ -20,6 +20,7 @@ class HomeViewController: BaseViewController {
     var currentGroupIndex = 0
     var currentColors: [CGColor] = []
     var gradientLayer: CAGradientLayer = CAGradientLayer()
+    private var collectionViewSize: CGSize = .zero
     
     // MARK: - Outlet
     @IBOutlet weak var backgroundView: UIView!
@@ -53,6 +54,12 @@ class HomeViewController: BaseViewController {
         super.viewWillAppear(animated)
         AnalyticsManager.shared.logEvent(.VIEW_HOME)
         fetchDataAndUI()
+    }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        gradientLayer.resize(to: view.bounds)
+        scrollToCurrentCardIfResized()
     }
     
     // MARK: - Data 설정
@@ -99,11 +106,25 @@ class HomeViewController: BaseViewController {
     }
     
     private func configureBackground(colors: [UIColor]) {
-        gradientLayer = Utils.getVerticalLayer(frame: UIScreen.main.bounds, colors: colors)
+        gradientLayer = Utils.getVerticalLayer(frame: view.bounds, colors: colors)
         
         performUIUpdatesOnMain {
             self.backgroundView.layer.addSublayer(self.gradientLayer)
         }
+    }
+    
+    /// iPad에서 창 크기를 바꾸거나 iPhone Duo를 접고 펼치면 카드 크기가 바뀌므로, 보던 카드로 돌아간다.
+    private func scrollToCurrentCardIfResized() {
+        let size = collectionView.bounds.size
+        guard size != collectionViewSize else { return }
+        collectionViewSize = size
+        
+        collectionView.layoutIfNeeded()
+        let lastIndex = collectionView.numberOfItems(inSection: 0) - 1
+        guard lastIndex >= 0 else { return }
+        let indexPath = IndexPath(item: min(currentGroupIndex, lastIndex), section: 0)
+        collectionView.scrollToItem(at: indexPath, at: .centeredHorizontally, animated: false)
+        (collectionView.collectionViewLayout as? FAPaginationLayout)?.lastPoint = collectionView.contentOffset
     }
     
     private func updateBackground() {

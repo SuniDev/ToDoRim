@@ -27,6 +27,7 @@ class WriteGroupViewController: BaseViewController {
     var writeGroup = TodoGroup()
     var selectedColorIndex: Int = 0
     var interstitial: GADInterstitialAd?
+    private var buttonGradientLayer: CAGradientLayer?
     private var isSaved = false     // 저장은 한 번만 한다.
     private var isFinished = false  // 저장 후 마무리(기록, 화면 닫기)도 한 번만 한다.
     var isNew: Bool {
@@ -135,6 +136,11 @@ class WriteGroupViewController: BaseViewController {
         loadInterstitialAd()
     }
     
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        buttonGradientLayer?.resize(to: buttonGradientFrame)
+    }
+    
     // MARK: - Data 설정
     override func configureHeroID() {
         if let group {
@@ -186,13 +192,19 @@ class WriteGroupViewController: BaseViewController {
         collectionView.register(UINib(nibName: "GroupColorCollectionViewCell", bundle: nil), forCellWithReuseIdentifier: "GroupColorCollectionViewCell")
     }
     
+    private var buttonGradientFrame: CGRect {
+        let width = view.safeAreaLayoutGuide.layoutFrame.width - 32
+        return CGRect(x: 0, y: 0, width: isNew ? width : width / 2, height: 70)
+    }
+    
     private func updateButtonColor() {
         performUIUpdatesOnMain {
             let colors = GroupColor.getColors(index: self.selectedColorIndex)
+            let gradientLayer = Utils.getHorizontalLayer(frame: self.buttonGradientFrame, colors: colors)
+            self.buttonGradientLayer = gradientLayer
             if self.isNew {
                 self.addButton.layer.cornerRadius = 15
                 self.addButton.layer.masksToBounds = true
-                let gradientLayer = Utils.getHorizontalLayer(frame: CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width - 32, height: 70), colors: colors)
                 if let firstLayer = self.addButton.layer.sublayers?.first as? CAGradientLayer {
                     firstLayer.removeFromSuperlayer()  // 기존 레이어 제거
                 }
@@ -202,7 +214,6 @@ class WriteGroupViewController: BaseViewController {
                 self.deleteButton.layer.masksToBounds = true
                 self.editButton.layer.cornerRadius = 15
                 self.editButton.layer.masksToBounds = true
-                let gradientLayer = Utils.getHorizontalLayer(frame: CGRect(x: 0, y: 0, width: (UIScreen.main.bounds.width - 32) / 2, height: 70), colors: colors)
                 if let firstLayer = self.editButton.layer.sublayers?.first as? CAGradientLayer {
                     firstLayer.removeFromSuperlayer()  // 기존 레이어 제거
                 }

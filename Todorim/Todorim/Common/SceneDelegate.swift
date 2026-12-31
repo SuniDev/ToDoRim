@@ -50,7 +50,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // IntroViewController에 InitializationService 주입
         introViewController.inject(initService: initService)
         
-        let navigation = UINavigationController(rootViewController: introViewController)
+        let navigation = MainNavigationController(rootViewController: introViewController)
         navigation.isNavigationBarHidden = true
         return navigation
     }

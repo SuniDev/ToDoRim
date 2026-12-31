@@ -595,6 +595,85 @@ final class ServiceTests: XCTestCase {
         XCTAssertEqual(home.todos.filter { $0.groupId == 2 }, [])
     }
     
+    /// iPad에서 창 크기를 바꾸거나 iPhone Duo를 접고 펼치면 화면이 열린 채로 크기가 달라진다.
+    func testScreensFollowWindowSize() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        func resize(_ width: CGFloat, _ height: CGFloat) {
+            window.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            window.layoutIfNeeded()
+            runMainQueue()
+            window.layoutIfNeeded()
+        }
+        func show(_ viewController: UIViewController) {
+            window.rootViewController = viewController
+            window.isHidden = false
+            resize(390, 700)
+        }
+        func gradientWidth(of view: UIView) -> CGFloat? {
+            view.layer.sublayers?.compactMap { $0 as? CAGradientLayer }.first?.frame.width
+        }
+        let sizes: [(width: CGFloat, height: CGFloat)] = [(800, 700), (600, 700), (600, 560), (340, 560), (390, 700)]
+        
+        let home = try instantiate("Main", as: HomeViewController.self)
+        home.inject(service: HomeService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+        show(home)
+        home.collectionView.scrollToItem(at: IndexPath(item: 1, section: 0), at: .centeredHorizontally, animated: false)
+        home.currentGroupIndex = 1
+        for size in sizes {
+            resize(size.width, size.height)
+            let card = try XCTUnwrap(home.collectionView.layoutAttributesForItem(at: IndexPath(item: 1, section: 0)))
+            XCTAssertEqual(home.collectionView.bounds.width, home.view.safeAreaLayoutGuide.layoutFrame.width)
+            XCTAssertEqual(card.size, CGSize(width: home.collectionView.bounds.width - 80, height: home.collectionView.bounds.height))
+            XCTAssertEqual(card.center.x, home.collectionView.bounds.midX, accuracy: 1, "보던 카드가 가운데에 남아야 한다")
+            XCTAssertEqual(home.gradientLayer.frame, home.view.bounds)
+        }
+        
+        // 그룹이 지워져 보던 순번이 없어도 종료되지 않아야 한다.
+        home.currentGroupIndex = 100
+        resize(800, 700)
+        
+        for group in [groupRepository.fetchGroup(id: 2), nil] {
+            let writeGroup = try instantiate("Group", as: WriteGroupViewController.self)
+            writeGroup.inject(service: WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+            writeGroup.group = group
+            show(writeGroup)
+            for size in sizes {
+                resize(size.width, size.height)
+                let button: UIButton = group == nil ? writeGroup.addButton : writeGroup.editButton
+                XCTAssertEqual(try XCTUnwrap(gradientWidth(of: button)), button.bounds.width, accuracy: 4)
+            }
+        }
+        
+        let writeTodo = try openWriteTodo(nil, in: group(2))
+        show(writeTodo)
+        for size in sizes {
+            resize(size.width, size.height)
+            XCTAssertEqual(try XCTUnwrap(gradientWidth(of: writeTodo.completeButtonView)), writeTodo.completeButtonView.bounds.width, accuracy: 4)
+        }
+    }
+    
+    /// iPad의 창 조절 버튼이 뒤로 가기 버튼을 가리면 위치 선택 화면에서 나올 수 없다. iPhone에서는 여백이 그대로여야 한다.
+    func testScreenStaysBelowWindowControls() throws {
+        guard #available(iOS 26.0, *) else { return }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        let viewController = UIViewController()
+        let navigation = MainNavigationController(rootViewController: viewController)
+        navigation.isNavigationBarHidden = true
+        window.rootViewController = navigation
+        window.isHidden = false
+        window.layoutIfNeeded()
+        runMainQueue()
+        
+        XCTAssertEqual(viewController.view.safeAreaInsets.top, window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top)
+        if UIDevice.current.model == "iPhone", window.safeAreaInsets.right == 0 {
+            XCTAssertEqual(viewController.view.safeAreaInsets.top, window.safeAreaInsets.top)
+        }
+    }
+    
     func testDatabaseErrorScreenRetries() {
         var retryCount = 0
         let viewController = DatabaseErrorViewController { retryCount += 1 }

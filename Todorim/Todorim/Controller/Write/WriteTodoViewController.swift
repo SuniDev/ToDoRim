@@ -29,6 +29,7 @@ class WriteTodoViewController: BaseViewController {
         return todo == nil
     }
     var interstitial: GADInterstitialAd?
+    private var buttonGradientLayer: CAGradientLayer?
     private var isSaved = false     // 저장은 한 번만 한다.
     private var isFinished = false  // 저장 후 마무리(기록, 화면 닫기)도 한 번만 한다.
     
@@ -138,6 +139,12 @@ class WriteTodoViewController: BaseViewController {
         createKeyboardEvent()
         loadInterstitialAd()
     }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        buttonGradientLayer?.resize(to: buttonGradientFrame)
+    }
+    
     // MARK: - Data 설정
     override func configureHeroID() {
         completeButtonView.hero.id = AppHeroId.button.getId(id: group?.groupId ?? 0)
@@ -300,13 +307,18 @@ class WriteTodoViewController: BaseViewController {
         }
     }
     
+    private var buttonGradientFrame: CGRect {
+        CGRect(x: 0, y: 0, width: view.safeAreaLayoutGuide.layoutFrame.width - 32, height: 70)
+    }
+    
     private func configureUIWithColor() {
         performUIUpdatesOnMain {
             self.completeButtonView.layer.cornerRadius = 15
             self.completeButtonView.layer.masksToBounds = true
             
             let colors = GroupColor.getColors(index: self.group?.appColorIndex ?? 0)
-            let gradientLayer = Utils.getHorizontalLayer(frame: CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width - 32, height: 70), colors: colors)
+            let gradientLayer = Utils.getHorizontalLayer(frame: self.buttonGradientFrame, colors: colors)
+            self.buttonGradientLayer = gradientLayer
             self.completeButtonView.layer.addSublayer(gradientLayer)
             
             self.dateNotiSwitch.onTintColor = colors[1]
