@@ -50,7 +50,16 @@ final class ServiceTests: XCTestCase {
     }
     
     /// 화면 코드가 메인 큐에 미뤄 둔 작업을 실행한다.
+    /// 시간만 기다리면 컴퓨터가 바쁠 때 작업이 남은 채로 넘어가므로, 뒤에 넣은 표시의 차례가 올 때까지 기다린다.
     private func runMainQueue() {
+        // 미뤄 둔 작업이 다시 작업을 미루는 경우까지 기다린다.
+        for _ in 0..<3 {
+            var isDone = false
+            DispatchQueue.main.async { isDone = true }
+            while !isDone {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+        }
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
     }
     
