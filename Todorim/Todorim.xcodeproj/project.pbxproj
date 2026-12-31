@@ -1404,7 +1404,7 @@
 			repositoryURL = "https://github.com/realm/realm-swift.git";
 			requirement = {
 				kind = exactVersion;
-				version = 20.0.5;
+				version = 20.0.6;
 			};
 		};
 		EA83B6EA2C75D75F00657189 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
