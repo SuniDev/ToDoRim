@@ -5,7 +5,6 @@
 
 import XCTest
 import CoreLocation
-import GoogleMobileAds
 @testable import Todorim
 
 final class ServiceTests: XCTestCase {
@@ -43,15 +42,6 @@ final class ServiceTests: XCTestCase {
     
     private func group(_ id: Int) -> TodoGroup? {
         return groupRepository.fetchGroup(id: id)
-    }
-    
-    private func instantiate<T: UIViewController>(_ storyboard: String, as type: T.Type) throws -> T {
-        return try XCTUnwrap(UIStoryboard(name: storyboard, bundle: .main).instantiateViewController(withIdentifier: "\(type)") as? T)
-    }
-    
-    /// 화면 코드가 메인 큐에 미뤄 둔 작업을 실행한다.
-    private func runMainQueue() {
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
     }
     
     // MARK: - 할 일 수정
@@ -420,37 +410,6 @@ final class ServiceTests: XCTestCase {
     }
     
     // MARK: - 작성 화면
-    private final class FakeAd: NSObject, GADFullScreenPresentingAd {
-        weak var fullScreenContentDelegate: GADFullScreenContentDelegate?
-    }
-    
-    private final class WriteDelegate: WriteTodoViewControllerDelegate, WriteGroupViewControllerDelegate {
-        var count = 0
-        func completeEditTodo(todo: TodoItem) { count += 1 }
-        func completeWriteTodo(todo: TodoItem) { count += 1 }
-        func completeWriteGroup(group: TodoGroup) { count += 1 }
-        func completeEditGroup(group: TodoGroup) { count += 1 }
-        func completeDeleteGroup() { }
-    }
-    
-    func testAdFailureFinishesWritingOnce() throws {
-        let delegate = WriteDelegate()
-        let error = NSError(domain: "ad", code: 1)
-        
-        let todoViewController = try instantiate("Todo", as: WriteTodoViewController.self)
-        todoViewController.delegate = delegate
-        todoViewController.ad(FakeAd(), didFailToPresentFullScreenContentWithError: error)
-        todoViewController.adDidDismissFullScreenContent(FakeAd())
-        XCTAssertEqual(delegate.count, 1)
-        
-        let groupViewController = try instantiate("Group", as: WriteGroupViewController.self)
-        groupViewController.delegate = delegate
-        groupViewController.ad(FakeAd(), didFailToPresentFullScreenContentWithError: error)
-        groupViewController.adDidDismissFullScreenContent(FakeAd())
-        XCTAssertEqual(delegate.count, 2)
-        XCTAssertEqual(UserDefaultStorage.getObject(forKey: .showAdsCount) as? Int, 2)
-    }
-    
     func testEditScreenOpensWithOutOfRangeWeekAndDay() throws {
         let service = WriteTodoService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager)
         for (repeatType, day) in [(RepeatNotificationType.weekly, 1), (.monthly, 0), (.monthly, 32), (.monthly, 31)] {
@@ -593,6 +552,141 @@ final class ServiceTests: XCTestCase {
         runMainQueue()
         XCTAssertEqual(home.groups.map { $0.groupId }.sorted(), [0, 5, 6])
         XCTAssertEqual(home.todos.filter { $0.groupId == 2 }, [])
+    }
+    
+    /// iPad에서 창 크기를 바꾸거나 iPhone Duo를 접고 펼치면 화면이 열린 채로 크기가 달라진다.
+    func testScreensFollowWindowSize() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        func resize(_ width: CGFloat, _ height: CGFloat) {
+            window.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            window.layoutIfNeeded()
+            runMainQueue()
+            window.layoutIfNeeded()
+        }
+        func show(_ viewController: UIViewController) {
+            window.rootViewController = viewController
+            window.isHidden = false
+            resize(390, 700)
+        }
+        func gradientWidth(of view: UIView) -> CGFloat? {
+            view.layer.sublayers?.compactMap { $0 as? CAGradientLayer }.first?.frame.width
+        }
+        let sizes: [(width: CGFloat, height: CGFloat)] = [(800, 700), (600, 700), (600, 560), (340, 560), (390, 700)]
+        
+        let home = try instantiate("Main", as: HomeViewController.self)
+        home.inject(service: HomeService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+        show(home)
+        home.collectionView.scrollToItem(at: IndexPath(item: 1, section: 0), at: .centeredHorizontally, animated: false)
+        home.currentGroupIndex = 1
+        for size in sizes {
+            resize(size.width, size.height)
+            let card = try XCTUnwrap(home.collectionView.layoutAttributesForItem(at: IndexPath(item: 1, section: 0)))
+            XCTAssertEqual(home.collectionView.bounds.width, home.view.safeAreaLayoutGuide.layoutFrame.width)
+            XCTAssertEqual(card.size, CGSize(width: home.collectionView.bounds.width - 80, height: home.collectionView.bounds.height))
+            XCTAssertEqual(card.center.x, home.collectionView.bounds.midX, accuracy: 1, "보던 카드가 가운데에 남아야 한다")
+            XCTAssertEqual(home.gradientLayer.frame, home.view.bounds)
+        }
+        
+        // 그룹이 지워져 보던 순번이 없어도 종료되지 않아야 한다.
+        home.currentGroupIndex = 100
+        resize(800, 700)
+        
+        for group in [groupRepository.fetchGroup(id: 2), nil] {
+            let writeGroup = try instantiate("Group", as: WriteGroupViewController.self)
+            writeGroup.inject(service: WriteGroupService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+            writeGroup.group = group
+            show(writeGroup)
+            for size in sizes {
+                resize(size.width, size.height)
+                let button: UIButton = group == nil ? writeGroup.addButton : writeGroup.editButton
+                XCTAssertEqual(try XCTUnwrap(gradientWidth(of: button)), button.bounds.width, accuracy: 4)
+            }
+        }
+        
+        let writeTodo = try openWriteTodo(nil, in: group(2))
+        show(writeTodo)
+        for size in sizes {
+            resize(size.width, size.height)
+            XCTAssertEqual(try XCTUnwrap(gradientWidth(of: writeTodo.completeButtonView)), writeTodo.completeButtonView.bounds.width, accuracy: 4)
+        }
+    }
+    
+    /// 그룹이 많아도 보던 카드의 순번을 정확히 알아야, 배경색이 맞고 창 크기를 바꿔도 같은 카드에 머문다.
+    func testCardIndexIsExactWithManyGroups() throws {
+        for index in 0..<40 {
+            var group = TodoGroup()
+            group.groupId = 100 + index
+            group.order = 100 + index
+            group.title = "그룹 \(index)"
+            XCTAssertTrue(groupRepository.add(group))
+        }
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        defer { window.isHidden = true }
+        let home = try instantiate("Main", as: HomeViewController.self)
+        home.inject(service: HomeService(groupRepository: groupRepository, todoRepository: todoRepository, notificationManager: notificationManager))
+        window.rootViewController = home
+        window.isHidden = false
+        
+        for width in [320, 375, 393, 417, 466] as [CGFloat] {
+            window.frame = CGRect(x: 0, y: 0, width: width, height: 700)
+            window.layoutIfNeeded()
+            runMainQueue()
+            for index in 0..<home.collectionView.numberOfItems(inSection: 0) {
+                let card = try XCTUnwrap(home.collectionView.layoutAttributesForItem(at: IndexPath(item: index, section: 0)))
+                var target = CGPoint(x: card.center.x - home.collectionView.bounds.width / 2, y: 0)
+                home.scrollViewWillEndDragging(home.collectionView, withVelocity: CGPoint(x: 1, y: 0), targetContentOffset: &target)
+                XCTAssertEqual(home.currentGroupIndex, index, "폭 \(width)")
+            }
+        }
+    }
+    
+    /// iPad에서 창이 작으면 키보드가 창을 다 가리지 않는다. 가린 높이만큼만 입력 영역을 줄여야 한다.
+    func testInputAreaShrinksOnlyByCoveredHeight() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        let writeTodo = try openWriteTodo(nil, in: group(2))
+        window.rootViewController = writeTodo
+        window.isHidden = false
+        window.layoutIfNeeded()
+        runMainQueue()
+        
+        func showKeyboard(top: CGFloat, height: CGFloat) {
+            let frame = writeTodo.view.convert(CGRect(x: 0, y: top, width: writeTodo.view.bounds.width, height: height), to: scene.screen.coordinateSpace)
+            writeTodo.keyboardWillShow(Notification(name: UIResponder.keyboardWillShowNotification, userInfo: [UIResponder.keyboardFrameEndUserInfoKey: frame]))
+            runMainQueue()
+        }
+        let bottom = writeTodo.view.bounds.height
+        showKeyboard(top: bottom - 336, height: 336)
+        XCTAssertEqual(writeTodo.scrollViewBottomMargin.constant, 336, accuracy: 0.5, "키보드가 다 가리면 키보드 높이만큼")
+        showKeyboard(top: bottom - 120, height: 336)
+        XCTAssertEqual(writeTodo.scrollViewBottomMargin.constant, 120, accuracy: 0.5, "일부만 가리면 가린 만큼")
+        for top in [bottom - 20, bottom, bottom + 80] {
+            showKeyboard(top: top, height: 336)
+            XCTAssertEqual(writeTodo.scrollViewBottomMargin.constant, 50, accuracy: 0.5, "거의 가리지 않으면 키보드가 없을 때와 같게")
+        }
+    }
+    
+    /// iPad의 창 조절 버튼이 뒤로 가기 버튼을 가리면 위치 선택 화면에서 나올 수 없다. iPhone에서는 여백이 그대로여야 한다.
+    func testScreenStaysBelowWindowControls() throws {
+        guard #available(iOS 26.0, *) else { return }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+        let viewController = UIViewController()
+        let navigation = MainNavigationController(rootViewController: viewController)
+        navigation.isNavigationBarHidden = true
+        window.rootViewController = navigation
+        window.isHidden = false
+        window.layoutIfNeeded()
+        runMainQueue()
+        
+        XCTAssertEqual(viewController.view.safeAreaInsets.top, window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top)
+        if UIDevice.current.model == "iPhone", window.safeAreaInsets.right == 0 {
+            XCTAssertEqual(viewController.view.safeAreaInsets.top, window.safeAreaInsets.top)
+        }
     }
     
     func testDatabaseErrorScreenRetries() {

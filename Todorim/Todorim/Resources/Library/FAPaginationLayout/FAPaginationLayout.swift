@@ -38,6 +38,22 @@ public class FAPaginationLayout: UICollectionViewFlowLayout {
         sizeForTopInsertions = collectionViewContentSize
     }
     
+    //  목록 크기가 바뀌면 카드 크기도 delegate에 다시 묻는다. 이렇게 하지 않으면 창이 작아질 때 예전 크기로 남는다.
+    
+    override public func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+        return newBounds.size != collectionView?.bounds.size || super.shouldInvalidateLayout(forBoundsChange: newBounds)
+    }
+    
+    override public func invalidationContext(forBoundsChange newBounds: CGRect) -> UICollectionViewLayoutInvalidationContext {
+        let context = super.invalidationContext(forBoundsChange: newBounds)
+        if newBounds.size != collectionView?.bounds.size, let context = context as? UICollectionViewFlowLayoutInvalidationContext {
+            // 폭만 바뀌었을 때는 둘 다 켜야 다시 묻는다.
+            context.invalidateFlowLayoutDelegateMetrics = true
+            context.invalidateFlowLayoutAttributes = true
+        }
+        return context
+    }
+    
     //  configuring the content offsets relative to the scroll velocity
     
     //  Solution provided by orlandoamorim

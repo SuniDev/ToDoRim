@@ -8,8 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		AA10000000000000000000F2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA10000000000000000000F1 /* PrivacyInfo.xcprivacy */; };
-		CEF41E8C3005CF4400DCB814 /* Secrets-Debug.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = CEF41E8A3005CF4400DCB814 /* Secrets-Debug.xcconfig */; };
-		CEF41E8D3005CF4400DCB814 /* Secrets-Release.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = CEF41E8B3005CF4400DCB814 /* Secrets-Release.xcconfig */; };
 		EA1D43C02C7D6C86006B6961 /* AnalyticsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA1D43BF2C7D6C86006B6961 /* AnalyticsManager.swift */; };
 		EA62BD162C771B7400FC92ED /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = EA62BD152C771B7400FC92ED /* GoogleMobileAds */; };
 		EA62BD222C7734E000FC92ED /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = EA62BD212C7734E000FC92ED /* GoogleService-Info.plist */; };
@@ -32,10 +30,8 @@
 		EA6B4FEF2C69FC5400DC3254 /* GroupCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6B4FED2C69FC5400DC3254 /* GroupCollectionViewCell.swift */; };
 		EA6B4FF02C69FC5400DC3254 /* GroupCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = EA6B4FEE2C69FC5400DC3254 /* GroupCollectionViewCell.xib */; };
 		EA6BCECB2C79C450004FAF12 /* Alert.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6BCECA2C79C450004FAF12 /* Alert.swift */; };
-		EA7C5CC12C699B140099AB7C /* .swiftlint.yml in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC02C699B140099AB7C /* .swiftlint.yml */; };
 		EA7C5CC42C699B7C0099AB7C /* Color.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC32C699B7C0099AB7C /* Color.xcassets */; };
 		EA7C5CC72C699BA50099AB7C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CC52C699BA50099AB7C /* Localizable.strings */; };
-		EA7C5CCE2C69A5EC0099AB7C /* swiftgen.yml in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5CCD2C69A5EB0099AB7C /* swiftgen.yml */; };
 		EA7C5CF12C69A7D40099AB7C /* PickerTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7C5CE12C69A7D40099AB7C /* PickerTextField.swift */; };
 		EA7C5CF52C69A7D40099AB7C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7C5CE62C69A7D40099AB7C /* AppDelegate.swift */; };
 		EA7C5D3A2C69A7DE0099AB7C /* Group.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = EA7C5D322C69A7DE0099AB7C /* Group.storyboard */; };
@@ -50,6 +46,7 @@
 		EA7C5DDE2C69A7E20099AB7C /* MadokaTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7C5D942C69A7E20099AB7C /* MadokaTextField.swift */; };
 		EA7C5DDF2C69A7E20099AB7C /* TextFieldEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA7C5D962C69A7E20099AB7C /* TextFieldEffects.swift */; };
 		EA83B6E52C75743500657189 /* BaseViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA83B6E42C75743500657189 /* BaseViewController.swift */; };
+		EA11600127000000000000A1 /* MainNavigationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA11600127000000000000A2 /* MainNavigationController.swift */; };
 		EA83B6E72C75CD8600657189 /* Setting.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = EA83B6E62C75CD8600657189 /* Setting.storyboard */; };
 		EA83B6EC2C75D75F00657189 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = EA83B6EB2C75D75F00657189 /* FirebaseAnalytics */; };
 		EA83B6EE2C75D75F00657189 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = EA83B6ED2C75D75F00657189 /* FirebaseCrashlytics */; };
@@ -99,6 +96,7 @@
 		EAC682C12C690C050010ECCC /* TodorimUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC682C02C690C050010ECCC /* TodorimUITestsLaunchTests.swift */; };
 		FADB3036670DE2CA053AFF27 /* RealmFilePreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA877DCFA01C292B69DB2E1F /* RealmFilePreparation.swift */; };
 		FA1EA8831D2337BF071BFA65 /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FACD8819491BB87ADDD362B5 /* PurchaseManager.swift */; };
+		EA11600327000000000000A3 /* InterstitialAdManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA11600327000000000000A4 /* InterstitialAdManager.swift */; };
 		FA5C5E362A0FA7F124DFCD94 /* DatabaseErrorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAEB40DB584E44739EDF8112 /* DatabaseErrorViewController.swift */; };
 		FA4A37EE70E5BDF532C780CB /* LegacyRealmUpgrade.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = FA5AE8E3A3F213B943827F61 /* LegacyRealmUpgrade.xcframework */; };
 		FAECBD6DEB94EF4866FD7683 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA726D013ABF0B6C589D9D8A /* TestSupport.swift */; };
@@ -106,6 +104,8 @@
 		FA4EFED4BE4A22473998695F /* DataContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA489A5CDD318DF5766683C2 /* DataContractTests.swift */; };
 		FA1CB571F07FDAEFA59A334D /* NotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0EB2F6D483F2BBCE9E64B0 /* NotificationTests.swift */; };
 		FA9D10FCBCD68190BFAAA468 /* ServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8D74AEEE4D2A65F6E7E4A4 /* ServiceTests.swift */; };
+		FA11600327000000000000A1 /* InterstitialAdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA11600327000000000000A2 /* InterstitialAdTests.swift */; };
+		FA11600327000000000000A5 /* IntroTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA11600327000000000000A6 /* IntroTests.swift */; };
 		FAF493C402185274CA46E176 /* PurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FABA0118DF90868B27454D16 /* PurchaseTests.swift */; };
 		FA19E8A4374A3844AA8740DE /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = FA629E74668AE10BB80ECEA3 /* Fixtures */; };
 		EA115A000000000000000001 /* TodoItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA115A000000000000000002 /* TodoItem.swift */; };
@@ -204,6 +204,7 @@
 		EA7C5D952C69A7E20099AB7C /* TextFieldEffects.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TextFieldEffects.h; sourceTree = "<group>"; };
 		EA7C5D962C69A7E20099AB7C /* TextFieldEffects.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TextFieldEffects.swift; sourceTree = "<group>"; };
 		EA83B6E42C75743500657189 /* BaseViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaseViewController.swift; sourceTree = "<group>"; };
+		EA11600127000000000000A2 /* MainNavigationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainNavigationController.swift; sourceTree = "<group>"; };
 		EA83B6E62C75CD8600657189 /* Setting.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Setting.storyboard; sourceTree = "<group>"; };
 		EA83B6F12C75D7F000657189 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		EA83B6F32C75DD5A00657189 /* RemoteConfigDefaults.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = RemoteConfigDefaults.plist; sourceTree = "<group>"; };
@@ -253,6 +254,7 @@
 		EAC682C02C690C050010ECCC /* TodorimUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodorimUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		FA877DCFA01C292B69DB2E1F /* RealmFilePreparation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealmFilePreparation.swift; sourceTree = "<group>"; };
 		FACD8819491BB87ADDD362B5 /* PurchaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseManager.swift; sourceTree = "<group>"; };
+		EA11600327000000000000A4 /* InterstitialAdManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterstitialAdManager.swift; sourceTree = "<group>"; };
 		FAEB40DB584E44739EDF8112 /* DatabaseErrorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseErrorViewController.swift; sourceTree = "<group>"; };
 		FA5AE8E3A3F213B943827F61 /* LegacyRealmUpgrade.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = LegacyRealmUpgrade.xcframework; path = Frameworks/LegacyRealmUpgrade/LegacyRealmUpgrade.xcframework; sourceTree = "<group>"; };
 		FA726D013ABF0B6C589D9D8A /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
@@ -260,6 +262,8 @@
 		FA489A5CDD318DF5766683C2 /* DataContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataContractTests.swift; sourceTree = "<group>"; };
 		FA0EB2F6D483F2BBCE9E64B0 /* NotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationTests.swift; sourceTree = "<group>"; };
 		FA8D74AEEE4D2A65F6E7E4A4 /* ServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceTests.swift; sourceTree = "<group>"; };
+		FA11600327000000000000A2 /* InterstitialAdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterstitialAdTests.swift; sourceTree = "<group>"; };
+		FA11600327000000000000A6 /* IntroTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroTests.swift; sourceTree = "<group>"; };
 		FABA0118DF90868B27454D16 /* PurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseTests.swift; sourceTree = "<group>"; };
 		FA629E74668AE10BB80ECEA3 /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Fixtures; sourceTree = "<group>"; };
 		EA115A000000000000000002 /* TodoItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoItem.swift; sourceTree = "<group>"; };
@@ -470,6 +474,7 @@
 			isa = PBXGroup;
 			children = (
 				EA83B6E42C75743500657189 /* BaseViewController.swift */,
+				EA11600127000000000000A2 /* MainNavigationController.swift */,
 			);
 			path = Base;
 			sourceTree = "<group>";
@@ -517,6 +522,7 @@
 			isa = PBXGroup;
 			children = (
 				FACD8819491BB87ADDD362B5 /* PurchaseManager.swift */,
+				EA11600327000000000000A4 /* InterstitialAdManager.swift */,
 				EAA163D62C734398007417B9 /* NotificationManager.swift */,
 				EA1D43BF2C7D6C86006B6961 /* AnalyticsManager.swift */,
 			);
@@ -646,6 +652,8 @@
 				FA629E74668AE10BB80ECEA3 /* Fixtures */,
 				FABA0118DF90868B27454D16 /* PurchaseTests.swift */,
 				FA8D74AEEE4D2A65F6E7E4A4 /* ServiceTests.swift */,
+				FA11600327000000000000A2 /* InterstitialAdTests.swift */,
+				FA11600327000000000000A6 /* IntroTests.swift */,
 				FA0EB2F6D483F2BBCE9E64B0 /* NotificationTests.swift */,
 				FA489A5CDD318DF5766683C2 /* DataContractTests.swift */,
 				FA7E9CB150E52341007BE00E /* DatabaseUpgradeTests.swift */,
@@ -823,14 +831,10 @@
 				AA10000000000000000000F2 /* PrivacyInfo.xcprivacy in Resources */,
 				EA8BB6F12C6AE40800779FF9 /* HomeTodoTableViewCell.xib in Resources */,
 				EA6B4FF02C69FC5400DC3254 /* GroupCollectionViewCell.xib in Resources */,
-				EA7C5CC12C699B140099AB7C /* .swiftlint.yml in Resources */,
 				EA6B4FC42C69B96A00DC3254 /* Intro.storyboard in Resources */,
-				EA7C5CCE2C69A5EC0099AB7C /* swiftgen.yml in Resources */,
 				EA83B6F42C75DD5A00657189 /* RemoteConfigDefaults.plist in Resources */,
 				EA8BB7072C6B27D200779FF9 /* TodoTableViewCell.xib in Resources */,
 				EABB9C6A2C6C34F200775657 /* GroupColorCollectionViewCell.xib in Resources */,
-				CEF41E8C3005CF4400DCB814 /* Secrets-Debug.xcconfig in Resources */,
-				CEF41E8D3005CF4400DCB814 /* Secrets-Release.xcconfig in Resources */,
 				EA83B6E72C75CD8600657189 /* Setting.storyboard in Resources */,
 				EA62BD222C7734E000FC92ED /* GoogleService-Info.plist in Resources */,
 				EA7C5CC72C699BA50099AB7C /* Localizable.strings in Resources */,
@@ -931,6 +935,7 @@
 			files = (
 				FA5C5E362A0FA7F124DFCD94 /* DatabaseErrorViewController.swift in Sources */,
 				FA1EA8831D2337BF071BFA65 /* PurchaseManager.swift in Sources */,
+				EA11600327000000000000A3 /* InterstitialAdManager.swift in Sources */,
 				FADB3036670DE2CA053AFF27 /* RealmFilePreparation.swift in Sources */,
 				EA946D312C7864CF000243F4 /* UIViewController+Extension.swift in Sources */,
 				EA6B4FE92C69F52200DC3254 /* Date+Extension.swift in Sources */,
@@ -950,6 +955,7 @@
 				EA9156462C74897500F3426A /* WriteGroupService.swift in Sources */,
 				EA9156422C74845800F3426A /* InitializationService.swift in Sources */,
 				EA83B6E52C75743500657189 /* BaseViewController.swift in Sources */,
+				EA11600127000000000000A1 /* MainNavigationController.swift in Sources */,
 				EABB9C6C2C6C37BC00775657 /* WriteTodoViewController.swift in Sources */,
 				EA6B4FE72C69F1E000DC3254 /* HomeViewController.swift in Sources */,
 				EABB9C712C6C404F00775657 /* TimePicker.swift in Sources */,
@@ -1006,6 +1012,8 @@
 			files = (
 				FAF493C402185274CA46E176 /* PurchaseTests.swift in Sources */,
 				FA9D10FCBCD68190BFAAA468 /* ServiceTests.swift in Sources */,
+				FA11600327000000000000A1 /* InterstitialAdTests.swift in Sources */,
+				FA11600327000000000000A5 /* IntroTests.swift in Sources */,
 				FA1CB571F07FDAEFA59A334D /* NotificationTests.swift in Sources */,
 				FA4EFED4BE4A22473998695F /* DataContractTests.swift in Sources */,
 				FAB1FB72EEADA9FA090C976C /* DatabaseUpgradeTests.swift in Sources */,
@@ -1215,7 +1223,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.5;
+				MARKETING_VERSION = 1.1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adcapsule.ToDoRim;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1255,7 +1263,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.5;
+				MARKETING_VERSION = 1.1.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adcapsule.ToDoRim;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1392,7 +1400,7 @@
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 11.8.0;
+				minimumVersion = 13.13.0;
 			};
 		};
 		EA6B4FAC2C69AD2F00DC3254 /* XCRemoteSwiftPackageReference "realm-swift" */ = {
@@ -1400,7 +1408,7 @@
 			repositoryURL = "https://github.com/realm/realm-swift.git";
 			requirement = {
 				kind = exactVersion;
-				version = 20.0.5;
+				version = 20.0.6;
 			};
 		};
 		EA83B6EA2C75D75F00657189 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {

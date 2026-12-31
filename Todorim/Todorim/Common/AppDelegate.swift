@@ -19,7 +19,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         FirebaseApp.configure()
         Analytics.setAnalyticsCollectionEnabled(true)
-        GADMobileAds.sharedInstance().start(completionHandler: nil)
+        MobileAds.shared.start(completionHandler: nil)
         
         // UNUserNotificationCenterDelegate 설정
         UNUserNotificationCenter.current().delegate = self

@@ -20,6 +20,7 @@ class HomeViewController: BaseViewController {
     var currentGroupIndex = 0
     var currentColors: [CGColor] = []
     var gradientLayer: CAGradientLayer = CAGradientLayer()
+    private var collectionViewSize: CGSize = .zero
     
     // MARK: - Outlet
     @IBOutlet weak var backgroundView: UIView!
@@ -53,6 +54,12 @@ class HomeViewController: BaseViewController {
         super.viewWillAppear(animated)
         AnalyticsManager.shared.logEvent(.VIEW_HOME)
         fetchDataAndUI()
+    }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        gradientLayer.resize(to: view.bounds)
+        scrollToCurrentCardIfResized()
     }
     
     // MARK: - Data 설정
@@ -99,11 +106,25 @@ class HomeViewController: BaseViewController {
     }
     
     private func configureBackground(colors: [UIColor]) {
-        gradientLayer = Utils.getVerticalLayer(frame: UIScreen.main.bounds, colors: colors)
+        gradientLayer = Utils.getVerticalLayer(frame: view.bounds, colors: colors)
         
         performUIUpdatesOnMain {
             self.backgroundView.layer.addSublayer(self.gradientLayer)
         }
+    }
+    
+    /// iPad에서 창 크기를 바꾸거나 iPhone Duo를 접고 펼치면 카드 크기가 바뀌므로, 보던 카드로 돌아간다.
+    private func scrollToCurrentCardIfResized() {
+        let size = collectionView.bounds.size
+        guard size != collectionViewSize else { return }
+        collectionViewSize = size
+        
+        collectionView.layoutIfNeeded()
+        let lastIndex = collectionView.numberOfItems(inSection: 0) - 1
+        guard lastIndex >= 0 else { return }
+        let indexPath = IndexPath(item: min(currentGroupIndex, lastIndex), section: 0)
+        collectionView.scrollToItem(at: indexPath, at: .centeredHorizontally, animated: false)
+        (collectionView.collectionViewLayout as? FAPaginationLayout)?.lastPoint = collectionView.contentOffset
     }
     
     private func updateBackground() {
@@ -224,8 +245,11 @@ extension HomeViewController: UICollectionViewDelegate, UICollectionViewDataSour
     }
     
     func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
-        let margin = collectionView.contentInset.left + collectionView.contentInset.right
-        currentGroupIndex = Int(round(targetContentOffset.pointee.x / (collectionView.bounds.size.width - margin)))
+        // 카드 한 장을 넘길 때 실제로 움직이는 거리로 나눠야 그룹이 많아도 순번이 어긋나지 않는다.
+        let layout = collectionView.collectionViewLayout
+        let cardWidth = self.collectionView(collectionView, layout: layout, sizeForItemAt: IndexPath(item: 0, section: 0)).width
+        let cardSpacing = (layout as? UICollectionViewFlowLayout)?.minimumLineSpacing ?? 0
+        currentGroupIndex = Int(round(targetContentOffset.pointee.x / (cardWidth + cardSpacing)))
         updateBackground()
     }
 }

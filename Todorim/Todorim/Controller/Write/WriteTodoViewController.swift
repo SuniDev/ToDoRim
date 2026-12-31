@@ -8,7 +8,6 @@
 import UIKit
 import CoreLocation
 import Hero
-import GoogleMobileAds
 
 protocol WriteTodoViewControllerDelegate: AnyObject {
     func completeEditTodo(todo: TodoItem)
@@ -28,7 +27,8 @@ class WriteTodoViewController: BaseViewController {
     var isNew: Bool {
         return todo == nil
     }
-    var interstitial: GADInterstitialAd?
+    private let interstitialAd = InterstitialAdManager(adUnitID: Constants.gadTodoID)
+    private var buttonGradientLayer: CAGradientLayer?
     private var isSaved = false     // 저장은 한 번만 한다.
     private var isFinished = false  // 저장 후 마무리(기록, 화면 닫기)도 한 번만 한다.
     
@@ -136,8 +136,14 @@ class WriteTodoViewController: BaseViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         createKeyboardEvent()
-        loadInterstitialAd()
+        interstitialAd.load()
     }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        buttonGradientLayer?.resize(to: buttonGradientFrame)
+    }
+    
     // MARK: - Data 설정
     override func configureHeroID() {
         completeButtonView.hero.id = AppHeroId.button.getId(id: group?.groupId ?? 0)
@@ -300,13 +306,18 @@ class WriteTodoViewController: BaseViewController {
         }
     }
     
+    private var buttonGradientFrame: CGRect {
+        CGRect(x: 0, y: 0, width: view.safeAreaLayoutGuide.layoutFrame.width - 32, height: 70)
+    }
+    
     private func configureUIWithColor() {
         performUIUpdatesOnMain {
             self.completeButtonView.layer.cornerRadius = 15
             self.completeButtonView.layer.masksToBounds = true
             
             let colors = GroupColor.getColors(index: self.group?.appColorIndex ?? 0)
-            let gradientLayer = Utils.getHorizontalLayer(frame: CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width - 32, height: 70), colors: colors)
+            let gradientLayer = Utils.getHorizontalLayer(frame: self.buttonGradientFrame, colors: colors)
+            self.buttonGradientLayer = gradientLayer
             self.completeButtonView.layer.addSublayer(gradientLayer)
             
             self.dateNotiSwitch.onTintColor = colors[1]
@@ -336,13 +347,18 @@ class WriteTodoViewController: BaseViewController {
     @objc
     func keyboardWillShow(_ sender: Notification) {
         if let keyboardFrame = sender.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
-            let keyboardHeight = keyboardFrame.height
-            
             performUIUpdatesOnMain {
-                self.scrollViewBottomMargin.constant = keyboardHeight
+                self.scrollViewBottomMargin.constant = max(50, self.heightCoveredByKeyboard(keyboardFrame))
                 self.view.layoutIfNeeded()
             }
         }
+    }
+    
+    /// 키보드가 화면 아래쪽을 가리는 높이. iPad의 작은 창에서는 키보드가 창을 일부만 가리거나 가리지 않는다.
+    private func heightCoveredByKeyboard(_ keyboardFrame: CGRect) -> CGFloat {
+        guard let screen = view.window?.screen else { return keyboardFrame.height }
+        let coveredFrame = view.bounds.intersection(view.convert(keyboardFrame, from: screen.coordinateSpace))
+        return coveredFrame.isNull ? 0 : view.bounds.maxY - coveredFrame.minY
     }
     
     @objc
@@ -364,29 +380,10 @@ class WriteTodoViewController: BaseViewController {
         }
     }
     
-    // MARK: - 광고
-    func loadInterstitialAd() {
-        if Utils.checkShowAds() {
-            let request = GADRequest()
-            GADInterstitialAd.load(withAdUnitID: Constants.gadTodoID, request: request, completionHandler: { [weak self] gad, error in
-                guard let self else { return }
-                if let error = error {
-                    print("Failed to load interstitial ad: \(error)")
-                    return
-                }
-                interstitial = gad
-                interstitial?.fullScreenContentDelegate = self
-            })
-        }
-    }
-    
-    func showInterstitialAd() {
-        if let interstitial = interstitial, Utils.checkShowAds() {
-            AnalyticsManager.shared.logEvent(.VIEW_ADS)
-            interstitial.present(fromRootViewController: self)
-        } else {
-            completeWriteTodo()
-            print("Ad wasn't ready")
+    // MARK: - 저장 후 마무리
+    private func showInterstitialAd() {
+        interstitialAd.show(from: self) { [weak self] in
+            self?.completeWriteTodo()
         }
     }
     
@@ -407,21 +404,6 @@ class WriteTodoViewController: BaseViewController {
             delegate?.completeEditTodo(todo: writeTodo)
         }
         pop()
-    }
-}
-
-// MARK: - GADFullScreenContentDelegate
-extension WriteTodoViewController: GADFullScreenContentDelegate {
-    // 광고가 닫힐 때 호출되는 메서드
-    func adDidDismissFullScreenContent(_ gad: GADFullScreenPresentingAd) {
-        print("Ad was dismissed.")
-        completeWriteTodo()
-    }
-    
-    // 광고를 띄우지 못했을 때도 저장은 이미 끝났으므로 화면을 닫는다.
-    func ad(_ gad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        print("Ad failed to present: \(error)")
-        completeWriteTodo()
     }
 }
 
